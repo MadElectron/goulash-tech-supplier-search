@@ -32,7 +32,18 @@ async function search() {
   await nextTick();
   resultsSection.value?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
 }
-function reset() { category.value = ''; regionId.value = ''; if (hasSearched.value) void search(); }
+function reset() {
+  controller?.abort();
+  controller = undefined;
+  category.value = '';
+  regionId.value = '';
+  applied.value = { category: '', regionId: '', page: 1 };
+  hasSearched.value = false;
+  result.value = null;
+  loading.value = false;
+  error.value = false;
+  window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+}
 function page(value: number) { applied.value = { ...applied.value, page: value }; void loadSuppliers(); }
 onMounted(() => { void loadCategories(); void loadRegions(); });
 onUnmounted(() => controller?.abort());
@@ -54,7 +65,7 @@ onUnmounted(() => controller?.abort());
         <nav v-if="result && result.pagination.totalPages > 1 && !loading && !error" class="pagination" aria-label="Страницы результатов"><ElButton :disabled="result.pagination.page <= 1" @click="page(result.pagination.page - 1)">← Назад</ElButton><span>Страница <strong>{{ result.pagination.page }}</strong> из {{ result.pagination.totalPages }}</span><ElButton :disabled="result.pagination.page >= result.pagination.totalPages" @click="page(result.pagination.page + 1)">Вперёд →</ElButton></nav>
       </section>
     </main>
-    <footer v-if="hasSearched" class="site-footer"><div class="container footer-inner"><span class="footer-brand">Goulash.tech</span><span>ПОИСК НАЧИНАЕТСЯ ЗДЕСЬ</span><span>Демонстрационная версия</span></div></footer>
+    <footer class="site-footer"><div class="container footer-inner"><span class="footer-brand">Goulash.tech</span><span>ПОИСК НАЧИНАЕТСЯ ЗДЕСЬ</span><span>Демонстрационная версия</span></div></footer>
   </div></ElConfigProvider>
 </template>
 
