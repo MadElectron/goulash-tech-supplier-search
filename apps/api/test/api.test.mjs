@@ -22,6 +22,8 @@ before(async () => {
   await client.connect();
   // Create a category mismatch: this supplier has a dairy category but only a frozen offer.
   await client.query(`INSERT INTO "${schema}"."SupplierCategory" ("supplierId", "categoryId") SELECT s.id, c.id FROM "${schema}"."Supplier" s, "${schema}"."Category" c WHERE s.name = $1 AND c.slug = $2`, ['Ягодный Контур', 'dairy']);
+  await client.query(`UPDATE "${schema}"."Supplier" SET website = $1 WHERE name = $2`, ['https://supplier.test', 'Ягодный Контур']);
+  await client.query(`INSERT INTO "${schema}"."Contact" (id, "supplierId", type, value, label, "isPrimary") SELECT $1, id, 'PHONE', $2, $3, true FROM "${schema}"."Supplier" WHERE name = $4`, ['test-phone', '+70000000000', 'Отдел продаж', 'Ягодный Контур']);
   const probe = createServer();
   await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
   const port = probe.address().port;
@@ -55,8 +57,21 @@ test('справочники и фильтры по товару и достав
   const both = await get(`/suppliers?category=frozen&regionId=${moscow}`);
   assert.deepEqual(both.body.items.map(item => item.name), ['Ягодный Контур']);
   assert.equal(both.body.items[0].matchingOffers[0].category.slug, 'frozen');
+  assert.deepEqual(both.body.items[0].supplierCategories.map(c => c.slug).sort(), ['dairy', 'frozen']);
+  assert.deepEqual(both.body.items[0].certificates, { status: 'DECLARED', count: 1 });
+  assert.equal(both.body.items[0].website, 'https://supplier.test');
+  assert.deepEqual(both.body.items[0].contacts, [{ type: 'PHONE', value: '+70000000000', label: 'Отдел продаж', isPrimary: true }]);
   const dairy = await get('/suppliers?category=dairy');
   assert.ok(!dairy.body.items.some(item => item.name === 'Ягодный Контур'));
+});
+
+test('отсутствующие документы и контакты не подменяются демо-заглушкой', async () => {
+  const result = await get('/suppliers?category=beverages');
+  assert.equal(result.status, 200);
+  const supplier = result.body.items.find(item => item.name === 'Напитки Регионов');
+  assert.deepEqual(supplier.certificates, { status: 'UNVERIFIED', count: 0 });
+  assert.equal(supplier.website, null);
+  assert.deepEqual(supplier.contacts, []);
 });
 
 test('пустая выдача, неизвестные значения, пагинация и ошибки', async () => {
