@@ -1,0 +1,7 @@
+node_modules
+apps/api/src/generated/prisma
+dist
+.env
+.DS_Store
+coverage
+*.log

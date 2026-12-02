@@ -1,0 +1,16 @@
+{
+  "name": "goulash-supplier-finder",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "overrides": {
+    "effect": "^3.22.1"
+  },
+  "scripts": {
+    "dev:api": "npm --workspace @goulash/api run start:dev",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:migrate": "npm --workspace @goulash/api run prisma:migrate",
+    "db:seed": "npm --workspace @goulash/api run prisma:seed"
+  }
+}

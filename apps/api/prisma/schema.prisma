@@ -1,0 +1,154 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SupplierType {
+  MANUFACTURER
+  DISTRIBUTOR
+  WHOLESALER
+  FARM
+}
+
+enum VerificationStatus {
+  UNVERIFIED
+  DECLARED
+  VERIFIED
+}
+
+enum SupplierStatus {
+  NEW
+  TO_CONTACT
+  IN_NEGOTIATION
+  APPROVED
+  REJECTED
+}
+
+enum ContactType {
+  PHONE
+  EMAIL
+  WEBSITE
+  TELEGRAM
+}
+
+model Supplier {
+  id                 String             @id @default(cuid())
+  name               String
+  legalName          String?
+  inn                String?            @unique
+  type               SupplierType
+  description        String?
+  city               String
+  region             String
+  website            String?
+  sourceUrl          String
+  sourceName         String
+  sourceCollectedAt  DateTime
+  lastVerifiedAt     DateTime?
+  minOrderValue      Decimal?           @db.Decimal(12, 2)
+  minOrderUnit       String?
+  priceFrom          Decimal?           @db.Decimal(12, 2)
+  priceUnit          String?
+  currency           String             @default("RUB")
+  deliveryTerms      String?
+  verificationStatus VerificationStatus @default(UNVERIFIED)
+  workStatus         SupplierStatus     @default(NEW)
+  isActive           Boolean            @default(true)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  categories         SupplierCategory[]
+  regions            SupplierRegion[]
+  contacts           Contact[]
+  offers             ProductOffer[]
+  certificates       Certificate[]
+  notes              SupplierNote[]
+
+  @@index([city])
+  @@index([region])
+  @@index([type])
+}
+
+model Category {
+  id        String             @id @default(cuid())
+  name      String             @unique
+  slug      String             @unique
+  suppliers SupplierCategory[]
+  offers    ProductOffer[]
+}
+
+model Region {
+  id              String           @id @default(cuid())
+  name            String           @unique
+  federalDistrict String?
+  suppliers       SupplierRegion[]
+}
+
+model SupplierCategory {
+  supplierId String
+  categoryId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  @@id([supplierId, categoryId])
+  @@index([categoryId])
+}
+
+model SupplierRegion {
+  supplierId String
+  regionId   String
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  region     Region   @relation(fields: [regionId], references: [id], onDelete: Cascade)
+  @@id([supplierId, regionId])
+  @@index([regionId])
+}
+
+model Contact {
+  id         String      @id @default(cuid())
+  supplierId String
+  type       ContactType
+  value      String
+  label      String?
+  isPrimary  Boolean     @default(false)
+  supplier   Supplier    @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  @@index([supplierId])
+}
+
+model ProductOffer {
+  id          String    @id @default(cuid())
+  supplierId  String
+  categoryId  String?
+  name        String
+  description String?
+  priceFrom   Decimal?  @db.Decimal(12, 2)
+  priceUnit   String?
+  inStock     Boolean?
+  supplier    Supplier  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  category    Category? @relation(fields: [categoryId], references: [id])
+  @@index([supplierId])
+  @@index([categoryId])
+}
+
+model Certificate {
+  id          String             @id @default(cuid())
+  supplierId  String
+  type        String
+  number      String?
+  status      VerificationStatus @default(DECLARED)
+  validUntil  DateTime?
+  sourceUrl   String?
+  supplier    Supplier           @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  @@index([supplierId])
+}
+
+model SupplierNote {
+  id          String   @id @default(cuid())
+  supplierId  String
+  text        String
+  authorName  String   @default("Менеджер")
+  createdAt   DateTime @default(now())
+  supplier    Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  @@index([supplierId, createdAt])
+}
