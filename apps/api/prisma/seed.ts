@@ -62,6 +62,7 @@ async function main() {
       name: item.name, type: item.type, city: item.city, region: item.region,
       description: `Демонстрационный поставщик: ${item.product.toLowerCase()}.`,
       sourceName: 'Демонстрационный набор MVP', sourceUrl: 'https://example.com/demo-data', sourceCollectedAt: new Date('2026-11-20T10:00:00Z'),
+      sources: { create: { sourceName: 'Демонстрационный набор MVP', sourceUrl: 'https://example.com/demo-data', collectedAt: new Date('2026-11-20T10:00:00Z') } },
       minOrderValue: item.min, minOrderUnit: item.minUnit, priceFrom: item.price, priceUnit: item.unit, deliveryTerms: item.delivery,
       verificationStatus: item.certified ? VerificationStatus.DECLARED : VerificationStatus.UNVERIFIED,
       categories: { create: { categoryId: category.id } },

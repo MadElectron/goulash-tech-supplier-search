@@ -14,7 +14,7 @@ const env = { ...process.env, DATABASE_URL: databaseUrl.toString(), PORT: '0' };
 let server, client, base;
 
 before(async () => {
-  const push = spawnSync('npx', ['prisma', 'db', 'push'], { env, encoding: 'utf8' });
+  const push = spawnSync('npx', ['prisma', 'migrate', 'deploy'], { env, encoding: 'utf8' });
   assert.equal(push.status, 0, push.stderr || push.stdout);
   const seed = spawnSync('npx', ['prisma', 'db', 'seed'], { env, encoding: 'utf8' });
   assert.equal(seed.status, 0, seed.stderr || seed.stdout);
@@ -24,6 +24,9 @@ before(async () => {
   await client.query(`INSERT INTO "${schema}"."SupplierCategory" ("supplierId", "categoryId") SELECT s.id, c.id FROM "${schema}"."Supplier" s, "${schema}"."Category" c WHERE s.name = $1 AND c.slug = $2`, ['Ягодный Контур', 'dairy']);
   await client.query(`UPDATE "${schema}"."Supplier" SET website = $1 WHERE name = $2`, ['https://supplier.test', 'Ягодный Контур']);
   await client.query(`INSERT INTO "${schema}"."Contact" (id, "supplierId", type, value, label, "isPrimary") SELECT $1, id, 'PHONE', $2, $3, true FROM "${schema}"."Supplier" WHERE name = $4`, ['test-phone', '+70000000000', 'Отдел продаж', 'Ягодный Контур']);
+  await client.query(`INSERT INTO "${schema}"."SourceRecord" (id, "supplierId", "sourceName", "sourceUrl", "collectedAt", status) SELECT 'test-source', id, 'Каталог', 'https://catalog.example/supplier', now(), 'SUCCESS' FROM "${schema}"."Supplier" WHERE name = $1`, ['Ягодный Контур']);
+  await client.query(`INSERT INTO "${schema}"."SupplierFieldObservation" (id, "supplierId", "sourceId", "offerId", field, availability, "observedAt", note) SELECT 'test-observation', s.id, 'test-source', o.id, 'PRICE', 'PAYWALLED', '2026-12-01T12:00:00Z', 'Доступ за плату' FROM "${schema}"."Supplier" s JOIN "${schema}"."ProductOffer" o ON o."supplierId" = s.id WHERE s.name = $1`, ['Ягодный Контур']);
+  await client.query(`INSERT INTO "${schema}"."SupplierFieldObservation" (id, "supplierId", "sourceId", field, availability, "observedValue") SELECT 'test-value', id, 'test-source', 'WEBSITE', 'AVAILABLE', $2::jsonb FROM "${schema}"."Supplier" WHERE name = $1`, ['Ягодный Контур', JSON.stringify('https://supplier.test')]);
   const probe = createServer();
   await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
   const port = probe.address().port;
@@ -61,6 +64,16 @@ test('справочники и фильтры по товару и достав
   assert.deepEqual(both.body.items[0].certificates, { status: 'DECLARED', count: 1 });
   assert.equal(both.body.items[0].website, 'https://supplier.test');
   assert.deepEqual(both.body.items[0].contacts, [{ type: 'PHONE', value: '+70000000000', label: 'Отдел продаж', isPrimary: true }]);
+  const source = both.body.items[0].sources.find(item => item.id === 'test-source');
+  assert.equal(source.url, 'https://catalog.example/supplier');
+  const priceObservation = source.observations.find(item => item.field === 'PRICE');
+  assert.equal(priceObservation.availability, 'PAYWALLED');
+  assert.equal(priceObservation.offerId, both.body.items[0].matchingOffers[0].id);
+  assert.equal(priceObservation.observedAt, '2026-12-01T12:00:00.000Z');
+  assert.equal(priceObservation.observedValue, null);
+  assert.equal(source.observations.find(item => item.field === 'WEBSITE').observedValue, 'https://supplier.test');
+  assert.equal(both.body.items[0].source.name, 'Демонстрационный набор MVP');
+  assert.equal(both.body.items[0].sources.length, 2);
   const dairy = await get('/suppliers?category=dairy');
   assert.ok(!dairy.body.items.some(item => item.name === 'Ягодный Контур'));
 });

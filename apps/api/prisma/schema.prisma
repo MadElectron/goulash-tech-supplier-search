@@ -35,6 +35,31 @@ enum ContactType {
   TELEGRAM
 }
 
+enum SourceCollectionStatus {
+  SUCCESS
+  NEEDS_REVIEW
+  ERROR
+}
+
+enum FieldAvailability {
+  AVAILABLE
+  NOT_FOUND
+  PAYWALLED
+  AUTH_REQUIRED
+  UNKNOWN
+}
+
+enum ObservedField {
+  PRICE
+  MIN_ORDER
+  PHONE
+  EMAIL
+  WEBSITE
+  DELIVERY_TERMS
+  DELIVERY_REGIONS
+  CERTIFICATES
+}
+
 model Supplier {
   id                 String             @id @default(cuid())
   name               String
@@ -66,6 +91,7 @@ model Supplier {
   offers             ProductOffer[]
   certificates       Certificate[]
   notes              SupplierNote[]
+  sources            SourceRecord[]
 
   @@index([city])
   @@index([region])
@@ -127,8 +153,46 @@ model ProductOffer {
   inStock     Boolean?
   supplier    Supplier  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
   category    Category? @relation(fields: [categoryId], references: [id])
+  observations SupplierFieldObservation[]
+
+  @@unique([id, supplierId])
   @@index([supplierId])
   @@index([categoryId])
+}
+
+model SourceRecord {
+  id              String                 @id @default(cuid())
+  supplierId      String
+  sourceName      String
+  sourceUrl       String
+  externalId      String?
+  sourceUpdatedAt DateTime?
+  collectedAt     DateTime
+  status          SourceCollectionStatus @default(SUCCESS)
+  supplier        Supplier               @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  observations    SupplierFieldObservation[]
+
+  @@unique([id, supplierId])
+  @@unique([supplierId, sourceUrl])
+  @@index([sourceName, externalId])
+}
+
+model SupplierFieldObservation {
+  id           String            @id @default(cuid())
+  supplierId   String
+  sourceId     String
+  offerId      String?
+  field        ObservedField
+  availability FieldAvailability
+  observedAt   DateTime          @default(now())
+  note         String?
+  observedValue Json?
+  source       SourceRecord      @relation(fields: [sourceId, supplierId], references: [id, supplierId], onDelete: Cascade)
+  offer        ProductOffer?     @relation(fields: [offerId, supplierId], references: [id, supplierId], onDelete: Cascade)
+
+  @@index([supplierId, field])
+  @@index([sourceId, supplierId])
+  @@index([offerId, supplierId])
 }
 
 model Certificate {
