@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref } from 'vue';
+import { getCategories, getRegions, getSuppliers } from './api';
+import SearchFilters from './components/SearchFilters.vue';
+import SupplierCard from './components/SupplierCard.vue';
+import type { Category, Region, SearchResult } from './types';
+
+const categories = ref<Category[]>([]), regions = ref<Region[]>([]);
+const category = ref(''), regionId = ref('');
+const applied = ref({ category: '', regionId: '', page: 1 });
+const result = ref<SearchResult | null>(null);
+const loading = ref(false), categoryError = ref(false), regionError = ref(false), error = ref(false);
+let controller: AbortController | undefined;
+async function loadCategories() { try { categories.value = (await getCategories()).items; categoryError.value = false; } catch { categoryError.value = true; } }
+async function loadRegions() { try { regions.value = (await getRegions()).items; regionError.value = false; } catch { regionError.value = true; } }
+async function loadSuppliers() {
+  controller?.abort();
+  const request = new AbortController(); controller = request;
+  loading.value = true; error.value = false;
+  try { result.value = await getSuppliers(applied.value, request.signal); }
+  catch { if (!request.signal.aborted) { error.value = true; result.value = null; } }
+  finally { if (controller === request) loading.value = false; }
+}
+function search() { applied.value = { category: category.value, regionId: regionId.value, page: 1 }; void loadSuppliers(); }
+function reset() { category.value = ''; regionId.value = ''; search(); }
+function page(value: number) { applied.value = { ...applied.value, page: value }; void loadSuppliers(); }
+onMounted(() => { void loadCategories(); void loadRegions(); void loadSuppliers(); });
+onUnmounted(() => controller?.abort());
+</script>
+
+<template>
+  <div class="app-shell">
+    <header class="site-header"><div class="container header-inner"><a href="/" class="brand" aria-label="Goulash.tech — на главную"><svg class="brand-symbol" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M35.8708 0H11.6535C5.21774 0 0 5.24615 0 11.7169V36.0662C0 42.5369 5.21774 47.7831 11.6535 47.7831H35.8708C42.3065 47.7831 47.5243 42.5369 47.5243 36.0662V11.7154C47.5243 5.24462 42.3065 0 35.8708 0Z" fill="#00FFFF"/><path d="M15.8418 15.9297H7.92188V23.8928V31.8558H15.8418V23.8928V15.9297ZM31.6827 15.9295V7.96484H23.7628H15.8413V15.9295H23.7628H31.6827ZM15.8413 31.8555V39.8201H23.7628H31.6827V31.8555H23.7628H15.8413ZM39.6031 23.8945H31.6831V31.8576H39.6031V23.8945Z" fill="#040406"/></svg><span>Goulash.tech</span></a><div class="header-note"><span class="header-note-dot"></span> СЕРВИС ДЛЯ ЗАКУПОК</div><span class="header-badge">ДЕМО-ВЕРСИЯ</span></div></header>
+    <main class="container">
+      <section class="hero"><div class="eyebrow"><span class="eyebrow-line"></span> ПОИСК ПОСТАВЩИКОВ ДЛЯ ВАШЕГО БИЗНЕСА</div><h1>Нужный продукт.<br /><em>Надёжный поставщик.</em></h1><p>Ингредиенты, готовая продукция и упаковка —<br class="desktop-break" /> найдите подходящие предложения в вашем регионе.</p></section>
+      <section aria-label="Фильтры поиска"><SearchFilters v-model:category="category" v-model:region-id="regionId" :categories="categories" :regions="regions" :loading="loading" :category-error="categoryError" :region-error="regionError" @search="search" @reset="reset" @retry-categories="loadCategories" @retry-regions="loadRegions" /></section>
+      <div class="demo-note"><span aria-hidden="true">ⓘ</span> Сейчас в каталоге демонстрационные данные. Условия и контакты не являются реальными.</div>
+      <section class="results" aria-labelledby="results-title" aria-live="polite">
+        <div class="results-heading"><div><span class="section-kicker">КАТАЛОГ ПОСТАВЩИКОВ</span><h2 id="results-title">{{ applied.category || applied.regionId ? 'Результаты поиска' : 'Все поставщики' }}</h2></div><span v-if="result && !loading && !error" class="result-count">НАЙДЕНО <strong>{{ result.pagination.total }}</strong></span></div>
+        <div v-if="loading" class="state-box"><span class="spinner" aria-hidden="true"></span><strong>Ищем поставщиков</strong><span>Загружаем актуальные данные каталога</span></div>
+        <div v-else-if="error" class="state-box"><strong>Не удалось загрузить поставщиков</strong><span>Проверьте, что сервер API запущен, и попробуйте ещё раз.</span><button class="secondary-button" @click="loadSuppliers">Попробовать снова</button></div>
+        <div v-else-if="result && !result.items.length" class="state-box"><strong>Ничего не найдено</strong><span>Попробуйте изменить категорию или регион доставки.</span><button class="secondary-button" @click="reset">Сбросить фильтры</button></div>
+        <div v-else-if="result" class="supplier-list"><SupplierCard v-for="supplier in result.items" :key="supplier.id" :supplier="supplier" :selected-category="applied.category" /></div>
+        <nav v-if="result && result.pagination.totalPages > 1 && !loading && !error" class="pagination" aria-label="Страницы результатов"><button :disabled="result.pagination.page <= 1" @click="page(result.pagination.page - 1)">← Назад</button><span>Страница <strong>{{ result.pagination.page }}</strong> из {{ result.pagination.totalPages }}</span><button :disabled="result.pagination.page >= result.pagination.totalPages" @click="page(result.pagination.page + 1)">Вперёд →</button></nav>
+      </section>
+    </main>
+    <footer class="site-footer"><div class="container footer-inner"><span class="footer-brand">Goulash.tech</span><span>ПОИСК НАЧИНАЕТСЯ ЗДЕСЬ</span><span>Демонстрационная версия</span></div></footer>
+  </div>
+</template>
+
+<style scoped>
+.brand { letter-spacing: -.04em; font-size: 23px; }
+.brand-symbol { width: 34px; height: 34px; flex: none; }
+.footer-brand { letter-spacing: -.04em; }
+</style>

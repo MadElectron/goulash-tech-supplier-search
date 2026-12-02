@@ -37,6 +37,8 @@ npm run db:up
 npm run dev:api
 ```
 
+В другом терминале запустите интерфейс: `npm run dev:web`. Vite покажет локальный адрес (обычно `http://localhost:5173`); запросы `/api` при разработке направляются на `http://localhost:3000`. Сборка интерфейса: `npm run build:web`. Для размещения на другом домене укажите `VITE_API_BASE_URL` с адресом API при сборке и настройте разрешённый origin на сервере. Без переменной используется относительный путь `/api`.
+
 API доступно на `http://localhost:3000/api`. Для проверки production-сборки выполните `npm --workspace @goulash/api run build`, затем `npm --workspace @goulash/api start`. Команды приложения запускаются из `apps/api`, поэтому локальный `.env` загружается из этой папки.
 
 ### Запросы с curl

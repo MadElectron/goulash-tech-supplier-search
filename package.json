@@ -8,6 +8,8 @@
   },
   "scripts": {
     "dev:api": "npm --workspace @goulash/api run start:dev",
+    "dev:web": "npm --workspace @goulash/web run dev",
+    "build:web": "npm --workspace @goulash/web run build",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:migrate": "npm --workspace @goulash/api run prisma:migrate",
