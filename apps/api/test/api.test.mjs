@@ -13,7 +13,7 @@ import { join } from 'node:path';
 const schema = `test_${randomUUID().replaceAll('-', '')}`;
 const databaseUrl = new URL(process.env.DATABASE_URL);
 databaseUrl.searchParams.set('schema', schema);
-const env = { ...process.env, DATABASE_URL: databaseUrl.toString(), PORT: '0', ENABLE_LOCAL_REVIEW: 'true' };
+const env = { ...process.env, DATABASE_URL: databaseUrl.toString(), PORT: '0', ENABLE_LOCAL_REVIEW: 'true', CORS_ALLOWED_ORIGINS: 'https://frontend.example' };
 let server, client, base;
 
 before(async () => {
@@ -50,6 +50,13 @@ after(async () => {
 });
 
 async function get(path) { const response = await fetch(base + path); return { status: response.status, body: await response.json() }; }
+
+test('CORS разрешает только настроенный адрес интерфейса', async () => {
+  const allowed = await fetch(`${base}/categories`, { headers: { Origin: 'https://frontend.example' } });
+  assert.equal(allowed.headers.get('access-control-allow-origin'), 'https://frontend.example');
+  const denied = await fetch(`${base}/categories`, { headers: { Origin: 'https://other.example' } });
+  assert.equal(denied.headers.get('access-control-allow-origin'), null);
+});
 
 test('справочники и фильтры по товару и доставке', async () => {
   const categories = await get('/categories');
@@ -280,7 +287,7 @@ test('CSV API отключён без локального режима', async 
   await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
   const port = probe.address().port;
   await new Promise(resolve => probe.close(resolve));
-  const disabled = spawn('node', ['dist/main.js'], { env: { ...env, ENABLE_LOCAL_REVIEW: 'false', PORT: String(port) }, stdio: 'ignore' });
+  const disabled = spawn('node', ['dist/main.js'], { env: { ...env, ENABLE_LOCAL_REVIEW: 'false', CORS_ALLOWED_ORIGINS: '', PORT: String(port) }, stdio: 'ignore' });
   try {
     let response;
     for (let i = 0; i < 100; i++) {
@@ -288,6 +295,8 @@ test('CSV API отключён без локального режима', async 
       try { response = await fetch(`http://127.0.0.1:${port}/api/csv/template`); break; } catch { await delay(100); }
     }
     assert.equal(response?.status, 404);
+    const cors = await fetch(`http://127.0.0.1:${port}/api/categories`, { headers: { Origin: 'https://frontend.example' } });
+    assert.equal(cors.headers.get('access-control-allow-origin'), null);
     const upload = await fetch(`http://127.0.0.1:${port}/api/csv/import`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: 'anything' });
     assert.equal(upload.status, 404);
   } finally { if (disabled.exitCode === null) { disabled.kill('SIGTERM'); await new Promise(resolve => disabled.once('exit', resolve)); } }
