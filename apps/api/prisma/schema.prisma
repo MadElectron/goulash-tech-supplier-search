@@ -94,10 +94,28 @@ model Supplier {
   notes              SupplierNote[]
   sources            SourceRecord[]
   csvImports         CsvImportRecord[]
+  csvReviews         CsvReview[]
 
   @@index([city])
   @@index([region])
   @@index([type])
+}
+
+model CsvReview {
+  id String @id @default(cuid())
+  sourceName String
+  externalId String
+  contentHash String
+  sourceUrl String
+  rawData Json
+  reason String
+  supplierId String?
+  supplier Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  status ReviewStatus @default(PENDING)
+  decision Json?
+  observedAt DateTime @default(now())
+  decidedAt DateTime?
+  @@unique([sourceName, externalId, contentHash])
 }
 
 model CsvImportRecord {
@@ -106,6 +124,7 @@ model CsvImportRecord {
   externalId String
   contentHash String
   supplierId String
+  createdSupplier Boolean @default(true)
   supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
   createdAt  DateTime @default(now())
   @@unique([sourceName, externalId])

@@ -3,10 +3,10 @@ import { Prisma, PrismaClient } from "../generated/prisma/client";
 import { columns, parseSupplierCsv, type SupplierCsvRow } from "./csv-validate";
 
 type Db = Prisma.TransactionClient;
-type Decision = { status: "ready" | "unchanged" | "conflict"; reason?: string };
+type Decision = { status: "ready" | "unchanged" | "conflict"; reason?: string; supplierId?: string };
 const identity = (row: SupplierCsvRow) =>
   JSON.stringify([row.source_name, row.external_id]);
-const hash = (row: SupplierCsvRow) =>
+export const csvHash = (row: SupplierCsvRow) =>
   createHash("sha256")
     .update(JSON.stringify(columns.map((c) => row[c])))
     .digest("hex");
@@ -29,11 +29,12 @@ async function inspect(db: Db, row: SupplierCsvRow): Promise<Decision> {
     },
   });
   if (existing)
-    return existing.contentHash === hash(row)
+    return existing.contentHash === csvHash(row)
       ? { status: "unchanged", reason: "Эта запись уже импортирована" }
       : {
           status: "conflict",
           reason: "Запись источника изменилась; требуется ручная проверка",
+          supplierId: existing.supplierId,
         };
   if (!(await db.category.findUnique({ where: { slug: row.category_slug } })))
     return { status: "conflict", reason: "Категория отсутствует в базе" };
@@ -52,21 +53,22 @@ async function inspect(db: Db, row: SupplierCsvRow): Promise<Decision> {
         reason: `Неизвестные регионы доставки: ${missing.join(", ")}`,
       };
   }
-  if (row.inn && (await db.supplier.findUnique({ where: { inn: row.inn } })))
-    return {
+  if (row.inn) {
+    const supplier = await db.supplier.findUnique({ where: { inn: row.inn } });
+    if (supplier) return {
       status: "conflict",
       reason: "Поставщик с таким ИНН уже существует",
+      supplierId: supplier.id,
     };
-  if (
-    !row.inn &&
-    (await db.supplier.findFirst({
-      where: { name: { equals: row.supplier_name, mode: "insensitive" } },
-    }))
-  )
-    return {
+  }
+  if (!row.inn) {
+    const matches = await db.supplier.findMany({ where: { name: { equals: row.supplier_name, mode: "insensitive" } }, take: 2 });
+    if (matches.length) return {
       status: "conflict",
       reason: "Возможное совпадение по названию без ИНН",
+      ...(matches.length === 1 ? { supplierId: matches[0].id } : {}),
     };
+  }
   return { status: "ready" };
 }
 
@@ -100,7 +102,7 @@ export async function processCsv(
     let reason =
       ids.get(identity(data))! > 1
         ? "Повторяется идентификатор источника в файле"
-        : data.inn && inns.get(data.inn)! > 1
+        : data.inn && inns.get(data.inn)! > 1 && !(await prisma.supplier.findUnique({ where: { inn: data.inn } }))
           ? "ИНН повторяется в файле"
           : !data.inn &&
               names.get(data.supplier_name.toLocaleLowerCase("ru"))! > 1
@@ -118,7 +120,19 @@ export async function processCsv(
       const result = await prisma.$transaction(
         async (tx) => {
           const decision = await inspect(tx, data);
-          if (decision.status !== "ready") return decision;
+          if (decision.status !== "ready") {
+            if (decision.status === 'conflict' && decision.supplierId) {
+              const contentHash = csvHash(data);
+              const key = { sourceName: data.source_name, externalId: data.external_id, contentHash };
+              const previous = await tx.csvReview.findUnique({ where: { sourceName_externalId_contentHash: key } });
+              if (!previous) {
+                await tx.csvReview.updateMany({ where: { sourceName: data.source_name, externalId: data.external_id, status: 'PENDING' }, data: { status: 'REJECTED', decision: { reason: 'Заменена более новой версией файла' }, decidedAt: new Date() } });
+                await tx.csvReview.create({ data: { ...key, sourceUrl: data.source_url, rawData: data, reason: decision.reason!, supplierId: decision.supplierId } });
+              }
+              return { ...decision, reason: previous?.status === 'REJECTED' ? 'Эта версия уже отклонена при проверке' : previous?.status === 'APPROVED' ? 'Эта версия уже обработана' : `${decision.reason}; сохранено для проверки` };
+            }
+            return decision;
+          }
           const category = await tx.category.findUniqueOrThrow({
             where: { slug: data.category_slug },
           });
@@ -181,7 +195,7 @@ export async function processCsv(
             data: {
               sourceName: data.source_name,
               externalId: data.external_id,
-              contentHash: hash(data),
+              contentHash: csvHash(data),
               supplierId: supplier.id,
             },
           });

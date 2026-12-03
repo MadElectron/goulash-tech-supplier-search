@@ -41,7 +41,7 @@ function number(value: string) { return new Intl.NumberFormat('ru-RU', { maximum
     <div v-if="categories.length" class="category-list"><span class="detail-label">{{ selectedCategory ? 'ДРУГИЕ КАТЕГОРИИ' : 'КАТЕГОРИИ ПОСТАВЩИКА' }}</span><span class="category-tag" v-for="category in categories" :key="category.slug">{{ category.name }}</span></div>
     <div class="card-bottom">
       <div class="contacts">
-        <a v-if="site" :href="site" target="_blank" rel="noopener noreferrer">{{ supplier.source.name === 'Russia Expo' ? 'Сайт из источника · не проверен ↗' : 'Сайт ↗' }}</a>
+        <a v-if="site" :href="site" target="_blank" rel="noopener noreferrer">Сайт · требует проверки ↗</a>
         <template v-for="contact in contacts" :key="`${contact.type}-${contact.value}`"><a v-if="contactLink(contact)" :href="contactLink(contact)!" :target="['WEBSITE', 'TELEGRAM'].includes(contact.type) ? '_blank' : undefined" rel="noopener noreferrer">{{ contact.label || contact.value }} ↗</a><span v-else>{{ contact.label ? `${contact.label}: ` : '' }}{{ contact.value }}</span></template>
         <span v-if="!site && !contacts.length" class="muted">Контакты не указаны</span>
       </div>

@@ -253,3 +253,119 @@ test('CSV: предпросмотр, создание, повторный имп
     assert.equal((await client.query(`SELECT count(*)::int AS n FROM "${schema}"."CsvImportRecord"`)).rows[0].n, 1);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('CSV API: шаблон, предпросмотр без записи, импорт и ошибки файла', async () => {
+  const template = await fetch(`${base}/csv/template`);
+  assert.equal(template.status, 200);
+  assert.match(template.headers.get('content-type'), /text\/csv/);
+  const sample = (await template.text()).replace('demo-001', 'http-001').replace('1234567890', '8765432109').replace('Демо Поставщик', 'HTTP поставщик');
+  const send = (path, body, headers = { 'Content-Type': 'application/octet-stream' }) => fetch(`${base}/csv/${path}`, { method: 'POST', headers, body });
+  let result = await send('preview', sample);
+  assert.equal(result.status, 201);
+  assert.equal((await result.json()).results[0].status, 'ready');
+  assert.equal((await get('/suppliers?category=grain-flour')).body.items.some(item => item.name === 'HTTP поставщик'), false);
+  result = await send('import', sample);
+  assert.equal(result.status, 201);
+  assert.equal((await result.json()).results[0].status, 'created');
+  assert.equal((await send('import', sample).then(r => r.json())).results[0].status, 'unchanged');
+  assert.equal((await send('preview', '')).status, 400);
+  assert.equal((await send('preview', new Uint8Array([0xff]))).status, 400);
+  assert.equal((await send('preview', 'bad', { 'Content-Type': 'text/plain' })).status, 400);
+  const large = await send('preview', new Uint8Array(5 * 1024 * 1024 + 1));
+  assert.equal(large.status, 413);
+});
+
+test('CSV API отключён без локального режима', async () => {
+  const probe = createServer();
+  await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
+  const port = probe.address().port;
+  await new Promise(resolve => probe.close(resolve));
+  const disabled = spawn('node', ['dist/main.js'], { env: { ...env, ENABLE_LOCAL_REVIEW: 'false', PORT: String(port) }, stdio: 'ignore' });
+  try {
+    let response;
+    for (let i = 0; i < 100; i++) {
+      if (disabled.exitCode !== null) throw new Error('API не запустился');
+      try { response = await fetch(`http://127.0.0.1:${port}/api/csv/template`); break; } catch { await delay(100); }
+    }
+    assert.equal(response?.status, 404);
+    const upload = await fetch(`http://127.0.0.1:${port}/api/csv/import`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: 'anything' });
+    assert.equal(upload.status, 404);
+  } finally { if (disabled.exitCode === null) { disabled.kill('SIGTERM'); await new Promise(resolve => disabled.once('exit', resolve)); } }
+});
+
+test('CSV конфликты: предпросмотр, выбор полей, источник, повтор и устаревшая карточка', async () => {
+  const sample = readFileSync('prisma/suppliers-template.csv', 'utf8');
+  const changed = sample.replace('https://example.com,', 'https://new.example.org,').replace('+79991234567', '+79990001122');
+  const send = (path, body) => fetch(`${base}/csv/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body });
+  const decide = (id, body) => fetch(`${base}/csv-reviews/${id}/decision`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const before = await get('/csv-reviews');
+  const preview = await (await send('preview', changed)).json();
+  assert.equal(preview.results[0].status, 'conflict');
+  assert.equal((await get('/csv-reviews')).body.items.length, before.body.items.length);
+  assert.equal((await (await send('import', changed)).json()).results[0].status, 'conflict');
+  let queue = (await get('/csv-reviews')).body.items;
+  const review = queue.find(r => r.externalId === 'demo-001' && r.rawData.website === 'https://new.example.org');
+  assert.ok(review?.snapshot);
+  assert.equal(review.snapshot.current.website, 'https://example.com');
+  const wrong = await decide(review.id, { decision: 'accept', fields: ['website'], version: 'stale' });
+  assert.equal(wrong.status, 409);
+  assert.equal((await decide(review.id, { decision: 'accept', fields: ['website', 'phone'], version: review.snapshot.version })).status, 201);
+  const result = await get('/suppliers?category=grain-flour');
+  const supplier = result.body.items.find(s => s.name === 'Демо Поставщик');
+  assert.equal(supplier.website, 'https://new.example.org');
+  assert.ok(supplier.contacts.some(c => c.value === '+79990001122'));
+  assert.ok(supplier.contacts.some(c => c.value === '+79991234567'));
+  assert.ok(supplier.sources.some(s => s.observations.some(o => o.field === 'WEBSITE' && o.observedValue === 'https://new.example.org')));
+  assert.equal((await (await send('import', changed)).json()).results[0].status, 'unchanged');
+  const stored = await client.query(`SELECT status, decision FROM "${schema}"."CsvReview" WHERE id=$1`, [review.id]);
+  assert.equal(stored.rows[0].status, 'APPROVED');
+  assert.deepEqual(stored.rows[0].decision.fields, ['website', 'phone']);
+  const next = changed.replace('https://new.example.org', 'https://third.example.org');
+  await send('import', next);
+  queue = (await get('/csv-reviews')).body.items;
+  const pending = queue.find(r => r.externalId === 'demo-001' && r.rawData.website === 'https://third.example.org');
+  assert.ok(pending);
+  assert.equal((await decide(pending.id, { decision: 'reject' })).status, 201);
+  await send('import', next);
+  assert.ok(!(await get('/csv-reviews')).body.items.some(r => r.id === pending.id));
+  assert.equal((await get('/suppliers?category=grain-flour')).body.items.find(s => s.name === 'Демо Поставщик').website, 'https://new.example.org');
+});
+
+test('CSV: несколько товаров существующего поставщика проходят раздельную проверку', async () => {
+  const sample = readFileSync('prisma/suppliers-template.csv', 'utf8');
+  const [head, line] = sample.trimEnd().split('\n');
+  const first = line.replace('demo-001', 'offer-a').replace('Мука пшеничная, высший сорт', 'Мука ржаная');
+  const second = line.replace('demo-001', 'offer-b').replace('Мука пшеничная, высший сорт', 'Мука рисовая');
+  const body = `${head}\n${first}\n${second}\n`;
+  const response = await fetch(`${base}/csv/import`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body });
+  assert.deepEqual((await response.json()).results.map(r => r.status), ['conflict', 'conflict']);
+  const list = async () => (await get('/csv-reviews')).body.items;
+  const decide = (item) => fetch(`${base}/csv-reviews/${item.id}/decision`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision: 'accept', fields: ['product'], version: item.snapshot.version }) });
+  let reviews = await list();
+  const a = reviews.find(r => r.externalId === 'offer-a'), b = reviews.find(r => r.externalId === 'offer-b');
+  assert.ok(a && b);
+  assert.equal((await decide(a)).status, 201);
+  assert.equal((await decide(b)).status, 409);
+  reviews = await list();
+  assert.equal((await decide(reviews.find(r => r.id === b.id))).status, 201);
+  const result = await get('/suppliers?category=grain-flour');
+  const supplier = result.body.items.find(s => s.name === 'Демо Поставщик');
+  assert.ok(supplier.matchingOffers.some(o => o.name === 'Мука ржаная'));
+  assert.ok(supplier.matchingOffers.some(o => o.name === 'Мука рисовая'));
+  const records = await client.query(`SELECT "createdSupplier" FROM "${schema}"."CsvImportRecord" WHERE "externalId" IN ('offer-a', 'offer-b')`);
+  assert.deepEqual(records.rows.map(r => r.createdSupplier), [false, false]);
+});
+
+test('Russia Expo не перезаписывает сайт, вручную принятый из CSV', async () => {
+  const sample = readFileSync('prisma/suppliers-template.csv', 'utf8').replace('demo-001', 'fish-csv').replace('1234567890', '7722302638').replace('Демо Поставщик', '5 Морей').replace('https://example.com,', 'https://fish.example.org,');
+  await fetch(`${base}/csv/import`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: sample });
+  const queue = (await get('/csv-reviews')).body.items;
+  const review = queue.find(r => r.externalId === 'fish-csv');
+  assert.ok(review?.snapshot);
+  const accepted = await fetch(`${base}/csv-reviews/${review.id}/decision`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision: 'accept', fields: ['website'], version: review.snapshot.version }) });
+  assert.equal(accepted.status, 201);
+  const run = spawnSync('npx', ['tsx', 'src/import/russia-expo-cli.ts', '--file', 'test/fixtures/russia-expo-sample.json'], { env, encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  const result = await get('/suppliers?category=seafood');
+  assert.equal(result.body.items.find(s => s.name === '5 Морей').website, 'https://fish.example.org');
+});

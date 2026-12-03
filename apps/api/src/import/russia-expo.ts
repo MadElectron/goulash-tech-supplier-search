@@ -107,7 +107,8 @@ export async function importCatalog(prisma: PrismaClient, catalog: unknown, limi
         await tx.productOffer.update({ where: { id: offers[0].id }, data: { name: item.product, categoryId: category.id } });
         await tx.supplierCategory.upsert({ where: { supplierId_categoryId: { supplierId: existingSource.supplierId, categoryId: category.id } }, create: { supplierId: existingSource.supplierId, categoryId: category.id }, update: {} });
         if (offers[0].categoryId && offers[0].categoryId !== category.id) await tx.supplierCategory.deleteMany({ where: { supplierId: existingSource.supplierId, categoryId: offers[0].categoryId } });
-        await tx.supplier.update({ where: { id: existingSource.supplierId }, data: { name: item.name, legalName: item.legalName, website: disputedWebsite && existingSource.supplier.website && existingSource.supplier.website !== item.website ? existingSource.supplier.website : website, sourceCollectedAt: now } });
+        const manuallyAcceptedWebsite = await tx.supplierFieldObservation.findFirst({ where: { supplierId: existingSource.supplierId, field: 'WEBSITE', note: 'Принято вручную из CSV' }, select: { id: true } });
+        await tx.supplier.update({ where: { id: existingSource.supplierId }, data: { name: item.name, legalName: item.legalName, website: manuallyAcceptedWebsite || (disputedWebsite && existingSource.supplier.website && existingSource.supplier.website !== item.website) ? existingSource.supplier.website : website, sourceCollectedAt: now } });
         await tx.supplierFieldObservation.deleteMany({ where: { sourceId: existingSource.id, field: 'WEBSITE', offerId: null } });
         await tx.supplierFieldObservation.create({ data: { supplierId: existingSource.supplierId, sourceId: existingSource.id, ...websiteObservation } });
         await tx.sourceRecord.update({ where: { id: existingSource.id }, data: { collectedAt: now, status: 'NEEDS_REVIEW' } });
