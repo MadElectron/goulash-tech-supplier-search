@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { ElButton } from 'element-plus';
 import { Document, UploadFilled, CircleCheck, Close } from '@element-plus/icons-vue';
+import ToolsMenu from './components/ToolsMenu.vue';
 
 type Entry = { row: number; status: string; reason?: string };
 type Report = { mode: 'preview' | 'import'; total: number; results: Entry[] };
@@ -63,7 +64,7 @@ async function send(apply: boolean) {
 
 <template>
   <div class="shell">
-    <header><a class="home" href="/">← Goulash.tech</a><span>ЛОКАЛЬНЫЙ ИМПОРТ</span></header>
+    <header><a class="home" href="/">← Goulash.tech</a><ToolsMenu /></header>
     <main>
       <h1>Импорт поставщиков</h1>
       <p class="intro">Загрузите CSV, проверьте строки и подтвердите добавление в каталог.</p>

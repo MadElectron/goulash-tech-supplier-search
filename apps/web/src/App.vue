@@ -5,6 +5,7 @@ import ru from 'element-plus/es/locale/lang/ru';
 import { getCategories, getRegions, getSuppliers } from './api';
 import SearchFilters from './components/SearchFilters.vue';
 import SupplierCard from './components/SupplierCard.vue';
+import ToolsMenu from './components/ToolsMenu.vue';
 import type { Category, Region, SearchResult } from './types';
 
 const categories = ref<Category[]>([]), regions = ref<Region[]>([]);
@@ -51,7 +52,7 @@ onUnmounted(() => controller?.abort());
 
 <template>
   <ElConfigProvider :locale="ru"><div class="app-shell">
-    <header class="site-header"><div class="container header-inner"><a href="/" class="brand" aria-label="Goulash.tech — на главную"><svg class="brand-symbol" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M35.8708 0H11.6535C5.21774 0 0 5.24615 0 11.7169V36.0662C0 42.5369 5.21774 47.7831 11.6535 47.7831H35.8708C42.3065 47.7831 47.5243 42.5369 47.5243 36.0662V11.7154C47.5243 5.24462 42.3065 0 35.8708 0Z" fill="#00FFFF"/><path d="M15.8418 15.9297H7.92188V23.8928V31.8558H15.8418V23.8928V15.9297ZM31.6827 15.9295V7.96484H23.7628H15.8413V15.9295H23.7628H31.6827ZM15.8413 31.8555V39.8201H23.7628H31.6827V31.8555H23.7628H15.8413ZM39.6031 23.8945H31.6831V31.8576H39.6031V23.8945Z" fill="#040406"/></svg><span>Goulash.tech</span></a><div class="header-note"><span class="header-note-dot"></span> СЕРВИС ДЛЯ ЗАКУПОК</div><span class="header-badge">ДЕМО-ВЕРСИЯ</span></div></header>
+    <header class="site-header"><div class="container header-inner"><a href="/" class="brand" aria-label="Goulash.tech — на главную"><svg class="brand-symbol" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M35.8708 0H11.6535C5.21774 0 0 5.24615 0 11.7169V36.0662C0 42.5369 5.21774 47.7831 11.6535 47.7831H35.8708C42.3065 47.7831 47.5243 42.5369 47.5243 36.0662V11.7154C47.5243 5.24462 42.3065 0 35.8708 0Z" fill="#00FFFF"/><path d="M15.8418 15.9297H7.92188V23.8928V31.8558H15.8418V23.8928V15.9297ZM31.6827 15.9295V7.96484H23.7628H15.8413V15.9295H23.7628H31.6827ZM15.8413 31.8555V39.8201H23.7628H31.6827V31.8555H23.7628H15.8413ZM39.6031 23.8945H31.6831V31.8576H39.6031V23.8945Z" fill="#040406"/></svg><span>Goulash.tech</span></a><div class="header-note"><span class="header-note-dot"></span> СЕРВИС ДЛЯ ЗАКУПОК</div><span class="header-badge">ДЕМО-ВЕРСИЯ</span><ToolsMenu /></div></header>
     <main class="container">
       <div class="intro"><section class="hero"><div class="eyebrow"><span class="eyebrow-line"></span> ПОИСК ПОСТАВЩИКОВ ДЛЯ ВАШЕГО БИЗНЕСА</div><h1>Нужный продукт.<br /><em>Надёжный поставщик.</em></h1><p>Ингредиенты, готовая продукция и упаковка —<br class="desktop-break" /> найдите подходящие предложения в вашем регионе.</p></section>
       <section aria-label="Фильтры поиска"><SearchFilters v-model:category="category" v-model:region-id="regionId" :categories="categories" :regions="regions" :loading="loading" :category-error="categoryError" :region-error="regionError" @search="search" @reset="reset" @retry-categories="loadCategories" @retry-regions="loadRegions" /></section>
@@ -73,4 +74,5 @@ onUnmounted(() => controller?.abort());
 .brand { letter-spacing: -.04em; font-size: 23px; }
 .brand-symbol { width: 34px; height: 34px; flex: none; }
 .footer-brand { letter-spacing: -.04em; }
+@media (max-width: 760px) { .header-inner { gap: 10px; justify-content: space-between; } .header-badge { display: none; } }
 </style>

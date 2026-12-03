@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue';
 import { ElButton, ElOption, ElSelect } from 'element-plus';
 import type { Category } from './types';
+import ToolsMenu from './components/ToolsMenu.vue';
 
 type Review = { id: string; sourceName: string; sourceUrl: string; reason: string; rawData: Record<string, unknown> };
 type CsvReview = Review & { snapshot: null | { version: string; current: { name: string; inn: string | null; website: string | null; phone: string[]; email: string[]; delivery_terms: string | null; delivery_regions: string[]; min_order_value: string | null; min_order_unit: string | null; product: { name: string; category: string | null; price: string | null; unit: string | null }[]; sources: { name: string; url: string }[] } } };
@@ -63,7 +64,7 @@ onMounted(load);
 
 <template>
   <div class="review-shell">
-    <header><a href="/" class="home">← Goulash.tech</a><span>ЛОКАЛЬНАЯ ПРОВЕРКА</span></header>
+    <header><a href="/" class="home">← Goulash.tech</a><ToolsMenu /></header>
     <main>
       <h1>Проверка поставщиков</h1>
       <p class="intro-text">Сверьте сведения с источником и выберите категорию. Сайт и условия поставщика требуют проверки.</p>
