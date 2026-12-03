@@ -14,6 +14,7 @@
     "db:down": "docker compose down",
     "db:migrate": "npm --workspace @goulash/api run prisma:migrate",
     "db:seed": "npm --workspace @goulash/api run prisma:seed",
-    "import:russia-expo": "npm --workspace @goulash/api run import:russia-expo --"
+    "import:russia-expo": "npm --workspace @goulash/api run import:russia-expo --",
+    "csv:check": "npm --workspace @goulash/api run csv:check --"
   }
 }

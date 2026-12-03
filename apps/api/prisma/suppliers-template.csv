@@ -1,0 +1,2 @@
+supplier_name,inn,product_name,category_slug,city,region,delivery_regions,website,phone,email,source_name,source_url,delivery_terms,price_from,price_unit,min_order_value,min_order_unit
+"Демо Поставщик","1234567890","Мука пшеничная, высший сорт",grain-flour,Москва,Москва,"Москва|Московская область",https://example.com,+79991234567,sales@supplier.com,Демонстрационный источник,https://example.com/supplier,"Доставка по согласованию",45.50,руб/кг,100,кг
