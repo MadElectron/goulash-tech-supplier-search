@@ -11,7 +11,7 @@ const emit = defineEmits<{ 'update:category': [string]; 'update:regionId': [stri
   <form class="search-panel" @submit.prevent="emit('search')">
     <div class="search-field">
       <label id="category-label" for="category">Категория товара</label>
-      <ElSelect id="category" aria-labelledby="category-label" placeholder="Все категории" :model-value="category" :disabled="categoryError" @update:model-value="emit('update:category', $event)">
+      <ElSelect id="category" aria-labelledby="category-label" placeholder="Все категории" filterable no-match-text="Ничего не найдено" :model-value="category" :disabled="categoryError" @update:model-value="emit('update:category', $event)">
         <ElOption label="Все категории" value="" />
         <ElOption v-for="item in categories" :key="item.slug" :label="item.name" :value="item.slug" />
       </ElSelect>
@@ -19,7 +19,7 @@ const emit = defineEmits<{ 'update:category': [string]; 'update:regionId': [stri
     </div>
     <div class="search-field">
       <label id="region-label" for="region">Регион доставки</label>
-      <ElSelect id="region" aria-labelledby="region-label" placeholder="Все регионы" :model-value="regionId" :disabled="regionError" @update:model-value="emit('update:regionId', $event)">
+      <ElSelect id="region" aria-labelledby="region-label" placeholder="Все регионы" filterable no-match-text="Ничего не найдено" :model-value="regionId" :disabled="regionError" @update:model-value="emit('update:regionId', $event)">
         <ElOption label="Все регионы" value="" />
         <ElOption v-for="item in regions" :key="item.id" :label="item.name" :value="item.id" />
       </ElSelect>
