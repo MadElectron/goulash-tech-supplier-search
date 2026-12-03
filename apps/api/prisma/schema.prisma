@@ -93,10 +93,22 @@ model Supplier {
   certificates       Certificate[]
   notes              SupplierNote[]
   sources            SourceRecord[]
+  csvImports         CsvImportRecord[]
 
   @@index([city])
   @@index([region])
   @@index([type])
+}
+
+model CsvImportRecord {
+  id         String   @id @default(cuid())
+  sourceName String
+  externalId String
+  contentHash String
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  @@unique([sourceName, externalId])
 }
 
 model Category {

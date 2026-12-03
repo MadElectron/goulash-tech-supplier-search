@@ -12,7 +12,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "prisma db seed",
     "import:russia-expo": "tsx src/import/russia-expo-cli.ts",
-    "csv:check": "tsx src/import/csv-check-cli.ts"
+    "csv:check": "tsx src/import/csv-check-cli.ts",
+    "csv:import": "tsx src/import/csv-import-cli.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

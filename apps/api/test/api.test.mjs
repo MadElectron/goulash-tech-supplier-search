@@ -217,3 +217,39 @@ test('ручные решения сохраняются при повторно
     assert.deepEqual(stored.rows.map(row => row.status), ['APPROVED', 'REJECTED']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('CSV: предпросмотр, создание, повторный импорт и конфликты без изменения существующих карточек', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'goulash-csv-'));
+  const path = join(dir, 'suppliers.csv');
+  const sample = readFileSync('prisma/suppliers-template.csv', 'utf8');
+  const run = (apply = false) => spawnSync('node', ['--import', 'tsx', 'src/import/csv-import-cli.ts', '--file', path, ...(apply ? ['--apply'] : [])], { env, encoding: 'utf8' });
+  const report = result => { assert.ok([0, 2].includes(result.status), result.stderr); return JSON.parse(result.stdout); };
+  try {
+    writeFileSync(path, sample);
+    assert.equal(report(run()).results[0].status, 'ready');
+    assert.equal((await client.query(`SELECT count(*)::int AS n FROM "${schema}"."CsvImportRecord"`)).rows[0].n, 0);
+    assert.equal(report(run(true)).results[0].status, 'created');
+    const result = await get('/suppliers?category=grain-flour');
+    const imported = result.body.items.find(s => s.name === 'Демо Поставщик');
+    assert.ok(imported);
+    assert.equal(imported.matchingOffers[0].priceFrom, '45.50');
+    assert.deepEqual(imported.deliveryRegions.map(r => r.name).sort(), ['Москва', 'Московская область'].sort());
+    assert.equal(imported.contacts.length, 2);
+    assert.equal(report(run(true)).results[0].status, 'unchanged');
+    writeFileSync(path, sample.replace('45.50', '55.50'));
+    assert.equal(report(run(true)).results[0].status, 'conflict');
+    const current = await get('/suppliers?category=grain-flour');
+    assert.equal(current.body.items.find(s => s.name === 'Демо Поставщик').matchingOffers[0].priceFrom, '45.50');
+    writeFileSync(path, sample.replace('demo-001', 'demo-002'));
+    assert.match(report(run()).results[0].reason, /ИНН/);
+    writeFileSync(path, sample.replace('demo-001', 'demo-003').replace('1234567890', '9876543210').replace('Московская область', 'Неизвестная область'));
+    assert.match(report(run()).results[0].reason, /регионы/);
+    const [head, line] = sample.trimEnd().split('\n');
+    writeFileSync(path, `${head}\n${line}\n${line}\n`);
+    assert.deepEqual(report(run(true)).results.map(row => row.status), ['conflict', 'conflict']);
+    const invalid = sample.replace('demo-001', 'demo-004').replace('1234567890', '9876543210').replace('sales@supplier.com', 'wrong');
+    writeFileSync(path, invalid);
+    assert.equal(report(run(true)).results[0].status, 'invalid');
+    assert.equal((await client.query(`SELECT count(*)::int AS n FROM "${schema}"."CsvImportRecord"`)).rows[0].n, 1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
