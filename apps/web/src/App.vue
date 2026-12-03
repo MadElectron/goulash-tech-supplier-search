@@ -55,7 +55,7 @@ onUnmounted(() => controller?.abort());
     <main class="container">
       <div class="intro"><section class="hero"><div class="eyebrow"><span class="eyebrow-line"></span> ПОИСК ПОСТАВЩИКОВ ДЛЯ ВАШЕГО БИЗНЕСА</div><h1>Нужный продукт.<br /><em>Надёжный поставщик.</em></h1><p>Ингредиенты, готовая продукция и упаковка —<br class="desktop-break" /> найдите подходящие предложения в вашем регионе.</p></section>
       <section aria-label="Фильтры поиска"><SearchFilters v-model:category="category" v-model:region-id="regionId" :categories="categories" :regions="regions" :loading="loading" :category-error="categoryError" :region-error="regionError" @search="search" @reset="reset" @retry-categories="loadCategories" @retry-regions="loadRegions" /></section>
-      <div class="demo-note"><span aria-hidden="true">ⓘ</span> Сейчас в каталоге демонстрационные данные. Условия и контакты не являются реальными.</div>
+      <div class="demo-note"><span aria-hidden="true">ⓘ</span> В каталоге есть демонстрационные и реальные записи. Проверяйте источник, контакты и условия перед обращением.</div>
       </div><section v-if="hasSearched" ref="resultsSection" class="results" aria-labelledby="results-title" aria-live="polite">
         <div class="results-heading"><div><span class="section-kicker">КАТАЛОГ ПОСТАВЩИКОВ</span><h2 id="results-title">{{ applied.category || applied.regionId ? 'Результаты поиска' : 'Все поставщики' }}</h2></div><span v-if="result && !loading && !error" class="result-count">НАЙДЕНО <strong>{{ result.pagination.total }}</strong></span></div>
         <div v-if="loading" class="state-box"><span class="spinner" aria-hidden="true"></span><strong>Ищем поставщиков</strong><span>Загружаем актуальные данные каталога</span></div>
