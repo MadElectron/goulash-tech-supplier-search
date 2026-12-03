@@ -10,6 +10,7 @@ const names: Record<string, string> = { ready: 'Готово к импорту',
 const report = ref<Report | null>(null), fileName = ref(''), busy = ref(false), error = ref('');
 const contents = shallowRef<Uint8Array | null>(null);
 const fileInput = ref<HTMLInputElement | null>(null), dragging = ref(false), fileSize = ref(0);
+const uploadPanel = ref<HTMLElement | null>(null);
 let selection = 0;
 const summary = computed(() => report.value ? Object.entries(report.value.results.reduce<Record<string, number>>((totals, entry) => { totals[entry.status] = (totals[entry.status] || 0) + 1; return totals; }, {})).map(([status, count]) => ({ label: names[status] || status, count })) : []);
 const canImport = computed(() => report.value?.mode === 'preview' && report.value.results.some(entry => entry.status === 'ready' || entry.status === 'conflict'));
@@ -31,7 +32,7 @@ function choose(event: Event) {
 function drop(event: DragEvent) {
   event.preventDefault();
   dragging.value = false;
-  if (busy.value) return;
+  if (busy.value || !(event.target instanceof Node) || !uploadPanel.value?.contains(event.target)) return;
   const files = event.dataTransfer?.files;
   if (files && files.length > 1) { selection++; contents.value = null; report.value = null; fileName.value = ''; error.value = 'Выберите только один CSV-файл.'; return; }
   if (files?.length) void selectFile(files[0]);
@@ -39,7 +40,7 @@ function drop(event: DragEvent) {
 function dragOver(event: DragEvent) {
   if (!event.dataTransfer?.types.includes('Files')) return;
   event.preventDefault();
-  if (!busy.value) dragging.value = true;
+  dragging.value = !busy.value && event.target instanceof Node && !!uploadPanel.value?.contains(event.target);
 }
 function dragLeave(event: DragEvent) { if (!event.relatedTarget) dragging.value = false; }
 onMounted(() => { window.addEventListener('dragover', dragOver); window.addEventListener('dragleave', dragLeave); window.addEventListener('drop', drop); });
@@ -66,14 +67,14 @@ async function send(apply: boolean) {
     <main>
       <h1>Импорт поставщиков</h1>
       <p class="intro">Загрузите CSV, проверьте строки и подтвердите добавление в каталог.</p>
-      <section class="panel" aria-labelledby="file-heading">
+      <section ref="uploadPanel" class="panel upload-panel" aria-labelledby="file-heading">
         <div class="panel-heading"><div><h2 id="file-heading">Файл с поставщиками</h2><p>CSV в UTF-8, не больше 5 МиБ</p></div><a :href="`${base}/api/csv/template`" download>Скачать шаблон ↓</a></div>
         <p class="hint">Замените демонстрационные данные в шаблоне своими перед импортом.</p>
         <input id="csv-file" ref="fileInput" class="file-input" type="file" accept=".csv,text/csv" :disabled="busy" tabindex="-1" aria-label="CSV-файл" @change="choose" />
         <div v-if="!fileName" class="file-prompt">
           <div class="upload-icon"><UploadFilled aria-hidden="true" /></div>
           <strong>Выберите CSV-файл</strong>
-          <span>или перетащите файл на эту страницу</span>
+          <span>или перетащите файл в этот блок</span>
           <ElButton class="choose-button" :disabled="busy" @click="fileInput?.click()">Выбрать файл</ElButton>
           <small>CSV · до 5 МиБ</small>
         </div>
@@ -84,6 +85,7 @@ async function send(apply: boolean) {
           <button class="remove-file" type="button" :disabled="busy" aria-label="Убрать выбранный файл" @click="removeFile"><Close aria-hidden="true" /></button>
         </div>
         <div class="actions" v-if="fileName"><ElButton v-if="error && contents" :disabled="busy" @click="send(false)">Повторить проверку</ElButton><ElButton :disabled="busy" @click="fileInput?.click()">Выбрать другой</ElButton></div>
+        <div v-if="dragging" class="drop-overlay" aria-hidden="true"><div><UploadFilled /><strong>Отпустите файл для проверки</strong><span>CSV · до 5 МиБ</span></div></div>
       </section>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <section v-if="report" class="panel" aria-live="polite" aria-labelledby="report-heading">
@@ -96,7 +98,6 @@ async function send(apply: boolean) {
         <div class="actions" v-if="report.mode === 'preview'"><ElButton type="primary" :loading="busy" :disabled="busy || !canImport" @click="send(true)">Обработать файл</ElButton></div>
       </section>
     </main>
-    <div v-if="dragging" class="drop-overlay" aria-hidden="true"><div><UploadFilled /><strong>Отпустите файл для проверки</strong><span>CSV · до 5 МиБ</span></div></div>
   </div>
 </template>
 
@@ -109,7 +110,7 @@ main { margin-top: 65px; } h1 { font-size: clamp(32px, 5vw, 48px); margin-bottom
 .panel-heading { display: flex; justify-content: space-between; align-items: start; gap: 16px; flex-wrap: wrap; }.panel a { color: #267347; }.hint { font-size: 14px; }
 .file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .file-prompt { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 12px 4px; text-align: center; }.file-prompt > span, .file-prompt small { color: #788b80; font-size: 13px; }.upload-icon, .document-icon { display: grid; place-items: center; flex: none; background: #e6f2e9; color: #538164; border-radius: 12px; }.upload-icon { width: 46px; height: 46px; margin-bottom: 5px; }.upload-icon svg { width: 23px; }.choose-button { margin: 5px 0 0; }
-.drop-overlay { position: fixed; inset: 12px; z-index: 1000; display: grid; place-items: center; border: 2px dashed #568f6c; border-radius: 18px; background: rgba(237, 247, 239, .96); pointer-events: none; }.drop-overlay div { display: flex; flex-direction: column; align-items: center; gap: 12px; color: #315d4d; }.drop-overlay svg { width: 42px; }.drop-overlay span { font-size: 13px; color: #63746b; }
+.upload-panel { position: relative; }.drop-overlay { position: absolute; inset: 8px; z-index: 2; display: grid; place-items: center; border: 2px dashed #568f6c; border-radius: 12px; background: rgba(237, 247, 239, .96); pointer-events: none; }.drop-overlay div { display: flex; flex-direction: column; align-items: center; gap: 12px; color: #315d4d; }.drop-overlay svg { width: 42px; }.drop-overlay span { font-size: 13px; color: #63746b; }
 .selected-file { display: flex; align-items: center; gap: 14px; border: 1px solid #dbe9df; border-radius: 12px; background: #f8fbf9; padding: 16px; }.document-icon { width: 44px; height: 44px; }.document-icon svg { width: 22px; }.file-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px; }.file-info span { color: #788b80; font-size: 13px; }.filename { overflow-wrap: anywhere; }.file-check { width: 20px; color: #699778; flex: none; }.remove-file { display: grid; place-items: center; width: 32px; height: 32px; border: 0; background: transparent; border-radius: 6px; color: #7d9185; cursor: pointer; }.remove-file:hover { background: #e7f1ea; }.remove-file svg { width: 18px; }
 .actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 20px; }.actions .el-button + .el-button { margin-left: 0; }.error { color: #a4372b; }.summary { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }.summary span { padding: 8px 12px; border-radius: 9px; background: #eff7f1; }
 .table-wrap { overflow-x: auto; }table { width: 100%; border-collapse: collapse; text-align: left; }th, td { padding: 12px; border-bottom: 1px solid #e5eee8; vertical-align: top; }th { font-size: 13px; color: #63746b; }
