@@ -1,7 +1,16 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, PayloadTooLargeException, UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SearchQuery } from './search-query';
+import { columns, validateCsv } from '../import/csv-validate';
+
+function supplierFilter(category?: string, regionId?: string): Prisma.SupplierWhereInput {
+  return { isActive: true, ...(category ? { offers: { some: { category: { slug: category } } } } : {}), ...(regionId ? { regions: { some: { regionId } } } : {}) };
+}
+function csvCell(value: string) {
+  const safe = /^(?:[\t\r\n]| *[=+@\-])/.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
 
 @Injectable()
 export class SuppliersService {
@@ -9,11 +18,7 @@ export class SuppliersService {
   async categories() { return { items: await this.prisma.category.findMany({ select: { id: true, slug: true, name: true }, orderBy: [{ name: 'asc' }, { id: 'asc' }] }) }; }
   async regions() { return { items: await this.prisma.region.findMany({ select: { id: true, name: true }, orderBy: [{ name: 'asc' }, { id: 'asc' }] }) }; }
   async search({ category, regionId, page, limit }: SearchQuery) {
-    const where: Prisma.SupplierWhereInput = {
-      isActive: true,
-      ...(category ? { offers: { some: { category: { slug: category } } } } : {}),
-      ...(regionId ? { regions: { some: { regionId } } } : {}),
-    };
+    const where = supplierFilter(category, regionId);
     const [total, suppliers] = await this.prisma.$transaction([
       this.prisma.supplier.count({ where }),
       this.prisma.supplier.findMany({ where, skip: (page - 1) * limit, take: limit, orderBy: [{ name: 'asc' }, { id: 'asc' }],
@@ -39,5 +44,33 @@ export class SuppliersService {
       minOrderUnit: s.minOrderUnit, deliveryTerms: s.deliveryTerms,
       source: { name: s.sourceName, url: s.sourceUrl, collectedAt: s.sourceCollectedAt.toISOString() } })),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+  }
+
+  async exportCsv({ category, regionId }: SearchQuery) {
+    const maxRows = 5000;
+    const suppliers = await this.prisma.supplier.findMany({
+      where: supplierFilter(category, regionId), take: maxRows + 1, orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      select: { id: true, name: true, inn: true, city: true, region: true, website: true, sourceName: true, sourceUrl: true, deliveryTerms: true, minOrderValue: true, minOrderUnit: true,
+        regions: { select: { region: { select: { name: true } } }, orderBy: { region: { name: 'asc' } } },
+        contacts: { select: { type: true, value: true }, orderBy: [{ isPrimary: 'desc' }, { id: 'asc' }] },
+        offers: { where: category ? { category: { slug: category } } : { categoryId: { not: null } }, select: { id: true, name: true, priceFrom: true, priceUnit: true, category: { select: { slug: true } } }, orderBy: [{ name: 'asc' }, { id: 'asc' }] },
+      },
+    });
+    if (suppliers.length > maxRows) throw new PayloadTooLargeException('Слишком много поставщиков для одной выгрузки; уточните фильтры');
+    const lines = [columns.map(csvCell).join(',')];
+    for (const s of suppliers) for (const offer of s.offers) {
+      if (!offer.category) continue;
+      if (lines.length > maxRows) throw new PayloadTooLargeException('Слишком много предложений для одной выгрузки; уточните фильтры');
+      const demo = s.sourceName === 'Демонстрационный набор MVP' && s.sourceUrl === 'https://example.com/demo-data';
+      const values = [`export-${offer.id}`, s.name, s.inn || '', offer.name, offer.category.slug, s.city || '', s.region || '', s.regions.map(r => r.region.name).join('|'), s.website || '', s.contacts.find(c => c.type === 'PHONE')?.value || '', s.contacts.find(c => c.type === 'EMAIL')?.value || '', s.sourceName, s.sourceUrl, s.deliveryTerms || '', offer.priceFrom?.toFixed(2) || '', offer.priceUnit || '', s.minOrderValue?.toFixed(2) || '', s.minOrderUnit || ''];
+      if (demo && values[8] === 'https://example.com') values[8] = '';
+      lines.push(values.map(csvCell).join(','));
+    }
+    if (lines.length === 1) throw new UnprocessableEntityException('Нет предложений с категорией для выгрузки');
+    const output = `\uFEFF${lines.join('\r\n')}\r\n`;
+    if (Buffer.byteLength(output, 'utf8') > 5 * 1024 * 1024) throw new PayloadTooLargeException('Выгрузка превышает 5 МиБ; уточните фильтры');
+    const validation = validateCsv(output);
+    if (validation.invalid) throw new UnprocessableEntityException(`Невозможно выгрузить данные в формате импорта: строк с ошибками — ${validation.invalid}`);
+    return output;
   }
 }

@@ -9,6 +9,7 @@ import 'dotenv/config';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { columns, parseSupplierCsv } from '../src/import/csv-validate.ts';
 
 const schema = `test_${randomUUID().replaceAll('-', '')}`;
 const databaseUrl = new URL(process.env.DATABASE_URL);
@@ -56,6 +57,32 @@ test('CORS разрешает только настроенный адрес и�
   assert.equal(allowed.headers.get('access-control-allow-origin'), 'https://frontend.example');
   const denied = await fetch(`${base}/categories`, { headers: { Origin: 'https://other.example' } });
   assert.equal(denied.headers.get('access-control-allow-origin'), null);
+});
+
+test('CSV выгружает все страницы с фильтрами в формате импорта и защищает значения для таблиц', async () => {
+  const regions = await get('/regions');
+  const moscow = regions.body.items.find(r => r.name === 'Москва').id;
+  const supplier = 'Ягодный Контур';
+  await client.query(`UPDATE "${schema}"."Supplier" SET name = $1 WHERE name = $2`, ['=Тестовая формула', supplier]);
+  try {
+    const response = await fetch(`${base}/suppliers/export.csv?category=frozen&regionId=${moscow}`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /text\/csv/);
+    const csv = await response.text();
+    assert.match(csv, /'=Тестовая формула/);
+    const parsed = parseSupplierCsv(csv);
+    assert.equal(parsed.invalid, 0);
+    assert.ok(parsed.rows.some(r => r.data.supplier_name === '=Тестовая формула' && r.data.category_slug === 'frozen'));
+    const item = parsed.rows.find(r => r.data.supplier_name === '=Тестовая формула').data;
+    assert.equal(item.phone, '+70000000000');
+    assert.deepEqual(Object.keys(item), [...columns]);
+    assert.ok(parsed.rows.every(r => r.data.delivery_regions.split('|').includes('Москва')));
+    const all = await fetch(`${base}/suppliers/export.csv`);
+    assert.equal(all.status, 200);
+    assert.ok(parseSupplierCsv(await all.text()).total > 6);
+    assert.equal((await get('/suppliers/export.csv?category=unknown')).status, 422);
+    assert.equal((await get('/suppliers/export.csv?page=2')).status, 400);
+  } finally { await client.query(`UPDATE "${schema}"."Supplier" SET name = $1 WHERE name = $2`, [supplier, '=Тестовая формула']); }
 });
 
 test('справочники и фильтры по товару и доставке', async () => {

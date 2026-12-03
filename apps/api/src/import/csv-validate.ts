@@ -29,7 +29,11 @@ export function parseSupplierCsv(text: string): { total: number; valid: number; 
     const fail = (field: string, message: string) => rowErrors.push({ row: rowNumber, field, message });
     if (entry.record.length !== headers.length) fail('*', `Ожидалось полей: ${headers.length}; получено: ${entry.record.length}`);
     else {
-      const row = Object.fromEntries(headers.map((key, index) => [key, entry.record[index]])) as SupplierCsvRow;
+      // Remove the spreadsheet-safety marker used by our CSV export.
+      const row = Object.fromEntries(headers.map((key, index) => {
+        const value = entry.record[index];
+        return [key, /^'(?:[\t\r\n]| *[=+@\-])/.test(value) ? value.slice(1) : value];
+      })) as SupplierCsvRow;
       for (const field of required) if (!row[field]) fail(field, 'Обязательное поле');
       if (row.inn && !/^(\d{10}|\d{12})$/.test(row.inn)) fail('inn', 'Ожидается 10 или 12 цифр');
       if (row.category_slug && !categories.has(row.category_slug)) fail('category_slug', 'Неизвестная категория из стандартного справочника');

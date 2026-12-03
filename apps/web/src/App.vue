@@ -2,7 +2,7 @@
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { ElButton, ElConfigProvider } from 'element-plus';
 import ru from 'element-plus/es/locale/lang/ru';
-import { getCategories, getRegions, getSuppliers } from './api';
+import { downloadSuppliersCsv, getCategories, getRegions, getSuppliers } from './api';
 import SearchFilters from './components/SearchFilters.vue';
 import SupplierCard from './components/SupplierCard.vue';
 import ToolsMenu from './components/ToolsMenu.vue';
@@ -15,6 +15,7 @@ const category = ref(''), regionId = ref('');
 const applied = ref({ category: '', regionId: '', page: 1 });
 const result = ref<SearchResult | null>(null);
 const loading = ref(false), categoryError = ref(false), regionError = ref(false), error = ref(false);
+const exporting = ref(false), exportError = ref('');
 const hasSearched = ref(false);
 const resultsSection = ref<HTMLElement | null>(null);
 const comparison = ref<Supplier[]>([]), comparisonOpen = ref(false);
@@ -34,6 +35,7 @@ async function loadSuppliers() {
 }
 async function search() {
   clearComparison();
+  exportError.value = '';
   applied.value = { category: category.value, regionId: regionId.value, page: 1 };
   hasSearched.value = true;
   void loadSuppliers();
@@ -42,6 +44,7 @@ async function search() {
 }
 function reset() {
   clearComparison();
+  exportError.value = '';
   controller?.abort();
   controller = undefined;
   category.value = '';
@@ -54,6 +57,7 @@ function reset() {
   window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
 }
 function page(value: number) { applied.value = { ...applied.value, page: value }; void loadSuppliers(); }
+async function exportCsv() { exporting.value = true; exportError.value = ''; try { await downloadSuppliersCsv(applied.value); } catch (e) { exportError.value = e instanceof Error ? e.message : 'Не удалось выгрузить файл'; } finally { exporting.value = false; } }
 onMounted(() => { void loadCategories(); void loadRegions(); });
 onUnmounted(() => controller?.abort());
 </script>
@@ -67,6 +71,8 @@ onUnmounted(() => controller?.abort());
       <div class="demo-note"><span aria-hidden="true">ⓘ</span> В каталоге есть демонстрационные и реальные записи. Проверяйте источник, контакты и условия перед обращением.</div>
       </div><section v-if="hasSearched" ref="resultsSection" class="results" aria-labelledby="results-title" aria-live="polite">
         <div class="results-heading"><div><span class="section-kicker">КАТАЛОГ ПОСТАВЩИКОВ</span><h2 id="results-title">{{ applied.category || applied.regionId ? 'Результаты поиска' : 'Все поставщики' }}</h2></div><span v-if="result && !loading && !error" class="result-count">НАЙДЕНО <strong>{{ result.pagination.total }}</strong></span></div>
+        <div v-if="result && result.items.length && !loading && !error" class="export-actions"><ElButton :loading="exporting" @click="exportCsv">Скачать CSV</ElButton><span>Все страницы · только предложения с категорией</span></div>
+        <p v-if="exportError" class="export-error" role="alert">{{ exportError }}</p>
         <div v-if="loading" class="state-box"><span class="spinner" aria-hidden="true"></span><strong>Ищем поставщиков</strong><span>Загружаем актуальные данные каталога</span></div>
         <div v-else-if="error" class="state-box"><strong>Не удалось загрузить поставщиков</strong><span>Проверьте, что сервер API запущен, и попробуйте ещё раз.</span><ElButton @click="loadSuppliers">Попробовать снова</ElButton></div>
         <div v-else-if="result && !result.items.length" class="state-box"><strong>Ничего не найдено</strong><span>Попробуйте изменить категорию или регион доставки.</span><ElButton @click="reset">Сбросить фильтры</ElButton></div>
@@ -84,6 +90,7 @@ onUnmounted(() => controller?.abort());
 .brand { letter-spacing: -.04em; font-size: 23px; }
 .brand-symbol { width: 34px; height: 34px; flex: none; }
 .footer-brand { letter-spacing: -.04em; }
+.export-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 0 0 16px; color: #788888; font-size: 11px; }.export-error { color: #aa4c40; font-size: 12px; }
 .has-comparison { padding-bottom: 100px; }
 @media (max-width: 760px) { .header-inner { gap: 10px; justify-content: space-between; } .header-badge { display: none; } }
 @media (max-width: 760px) { .has-comparison { padding-bottom: 190px; } }
