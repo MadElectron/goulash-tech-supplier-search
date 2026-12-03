@@ -1,0 +1,10 @@
+{
+  "source": "Russia Expo — catalog of Russian exporters",
+  "companies": [
+    {"brand":"5 Морей","legal_name":"ООО \"ПРОДУКТГАРАНТ\"","inn":"7722302638","category":"Food & beverages","product_en":"wild fish products rich in protein and omega-3","product_ru":"рыбная продукция из дикой рыбы, источник белка и омега-3","website":"https://5morey.ru","page":"https://russiaexpo.org/en/c/5-morey"},
+    {"brand":"Borjomi","legal_name":"ООО \"ИДС БОРЖОМИ\"","inn":"7703599366","category":"Food & beverages","product_en":"Borjomi mineral water and beverages","product_ru":"Минеральная вода Borjomi и напитки","website":"https://ids-borjomi.ru","page":"https://russiaexpo.org/en/c/borjomi"},
+    {"brand":"CNTL","legal_name":"ООО \"ГК \"КАНТАЛЬ\"","inn":"1610009648","category":"Food & beverages","product_en":"Raw milk and dairy products","product_ru":"Сырое молоко и молочная продукция","website":"https://cantal.ru","page":"https://russiaexpo.org/en/c/cntl"},
+    {"brand":"CANPACK","legal_name":"ООО \"КЭН-ПАК ЗАВОД УПАКОВКИ\"","inn":"5004016145","category":"Packaging","product_en":"Metal packaging for beverages and food","product_ru":"Металлическая упаковка для напитков и продуктов питания","website":"https://canpack.com","page":"https://russiaexpo.org/en/c/canpack"},
+    {"brand":"Conflex","legal_name":"ЗАО \"КОНФЛЕКС СПБ\"","inn":"7806109091","category":"Packaging","product_en":"Packaging for confectionery, dairy and coffee products","product_ru":"Упаковка для кондитерских, молочных и кофейных товаров","looking_for":"Производители продуктов питания","website":"https://conflex.ru","page":"https://russiaexpo.org/en/c/conflex"}
+  ]
+}

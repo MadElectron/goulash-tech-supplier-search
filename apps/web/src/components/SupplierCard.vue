@@ -4,7 +4,7 @@ import type { Contact, Supplier } from '../types';
 
 const props = defineProps<{ supplier: Supplier; selectedCategory: string }>();
 const categories = computed(() => props.supplier.supplierCategories.filter(c => c.slug !== props.selectedCategory));
-const typeLabels: Record<string, string> = { MANUFACTURER: 'Производитель', DISTRIBUTOR: 'Дистрибьютор', WHOLESALER: 'Оптовик', FARM: 'Ферма' };
+const typeLabels: Record<string, string> = { UNKNOWN: 'Тип не указан', MANUFACTURER: 'Производитель', DISTRIBUTOR: 'Дистрибьютор', WHOLESALER: 'Оптовик', FARM: 'Ферма' };
 const statusLabels = { DECLARED: 'Заявлены · не подтверждены', UNVERIFIED: 'Не проверено', VERIFIED: 'Статус карточки проверен' };
 const documents = computed(() => props.supplier.certificates.count ? `${props.supplier.certificates.count} · ${statusLabels[props.supplier.certificates.status]}` : 'Нет данных о документах');
 function safeWeb(value: string | null) { try { const url = new URL(value || ''); return ['https:', 'http:'].includes(url.protocol) ? url.href : null; } catch { return null; } }
@@ -24,12 +24,12 @@ function number(value: string) { return new Intl.NumberFormat('ru-RU', { maximum
 
 <template>
   <article class="supplier-card">
-    <div class="card-top"><span class="supplier-type"><span class="status-dot"></span>{{ typeLabels[supplier.type] || supplier.type }}</span><span class="location">⌖ {{ supplier.city }}</span></div>
+    <div class="card-top"><span class="supplier-type"><span class="status-dot"></span>{{ typeLabels[supplier.type] || supplier.type }}</span><span class="location">⌖ {{ supplier.city || 'Город не указан' }}</span></div>
     <h3>{{ supplier.name }}</h3>
     <div class="offer-list">
       <div v-for="offer in supplier.matchingOffers" :key="offer.id" class="offer-row">
         <span>{{ offer.name }}</span>
-        <strong>{{ offer.priceFrom !== null ? `от ${number(offer.priceFrom)} ${offer.priceUnit || ''}` : 'Цена по запросу' }}</strong>
+        <strong>{{ offer.priceFrom !== null ? `от ${number(offer.priceFrom)} ${offer.priceUnit || ''}` : 'Цена не указана' }}</strong>
       </div>
       <p v-if="!supplier.matchingOffers.length" class="muted">Предложения не указаны</p>
     </div>
@@ -41,7 +41,7 @@ function number(value: string) { return new Intl.NumberFormat('ru-RU', { maximum
     <div v-if="categories.length" class="category-list"><span class="detail-label">{{ selectedCategory ? 'ДРУГИЕ КАТЕГОРИИ' : 'КАТЕГОРИИ ПОСТАВЩИКА' }}</span><span class="category-tag" v-for="category in categories" :key="category.slug">{{ category.name }}</span></div>
     <div class="card-bottom">
       <div class="contacts">
-        <a v-if="site" :href="site" target="_blank" rel="noopener noreferrer">Сайт ↗</a>
+        <a v-if="site" :href="site" target="_blank" rel="noopener noreferrer">{{ supplier.source.name === 'Russia Expo' ? 'Сайт из источника · не проверен ↗' : 'Сайт ↗' }}</a>
         <template v-for="contact in contacts" :key="`${contact.type}-${contact.value}`"><a v-if="contactLink(contact)" :href="contactLink(contact)!" :target="['WEBSITE', 'TELEGRAM'].includes(contact.type) ? '_blank' : undefined" rel="noopener noreferrer">{{ contact.label || contact.value }} ↗</a><span v-else>{{ contact.label ? `${contact.label}: ` : '' }}{{ contact.value }}</span></template>
         <span v-if="!site && !contacts.length" class="muted">Контакты не указаны</span>
       </div>

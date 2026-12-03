@@ -9,7 +9,7 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
   app.useGlobalFilters(new ApiExceptionFilter());
   app.enableShutdownHooks();
-  await app.listen(Number(process.env.PORT ?? 3000));
+  await app.listen(Number(process.env.PORT ?? 3000), process.env.ENABLE_LOCAL_REVIEW === 'true' ? '127.0.0.1' : '0.0.0.0');
 }
 
 bootstrap().catch(error => { console.error(error); process.exitCode = 1; });

@@ -8,6 +8,7 @@ datasource db {
 }
 
 enum SupplierType {
+  UNKNOWN
   MANUFACTURER
   DISTRIBUTOR
   WHOLESALER
@@ -67,8 +68,8 @@ model Supplier {
   inn                String?            @unique
   type               SupplierType
   description        String?
-  city               String
-  region             String
+  city               String?
+  region             String?
   website            String?
   sourceUrl          String
   sourceName         String
@@ -175,6 +176,25 @@ model SourceRecord {
   @@unique([id, supplierId])
   @@unique([supplierId, sourceUrl])
   @@index([sourceName, externalId])
+}
+
+model ImportReview {
+  id         String   @id @default(cuid())
+  sourceName String
+  sourceUrl  String
+  reason     String
+  rawData    Json
+  observedAt DateTime @default(now())
+  status     ReviewStatus @default(PENDING)
+  categorySlug String?
+  decidedAt DateTime?
+  @@unique([sourceName, sourceUrl])
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 model SupplierFieldObservation {

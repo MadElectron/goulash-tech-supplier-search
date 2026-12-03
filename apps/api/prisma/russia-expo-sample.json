@@ -1,0 +1,207 @@
+{
+  "source": "Russia Expo",
+  "note": "Небольшая выборка из публичного каталога; сохранена 2026-12-02.",
+  "companies": [
+    {
+      "brand": "5 Морей",
+      "legal_name": "ООО \"ПРОДУКТГАРАНТ\"",
+      "inn": "7722302638",
+      "category": "Food & beverages",
+      "product_en": "wild fish products rich in protein and omega-3",
+      "product_ru": "рыбная продукция из дикой рыбы, источник белка и омега-3",
+      "looking_for": "импортёры рыбной продукции и ритейл",
+      "markets": [],
+      "website": "https://5morey.ru",
+      "verified": false,
+      "page": "https://russiaexpo.org/en/c/5-morey"
+    },
+    {
+      "brand": "AB InBev Efes",
+      "legal_name": "АО \"АБ ИНБЕВ ЭФЕС\"",
+      "inn": "5020037784",
+      "category": "Food & beverages",
+      "product_en": "Beer and non-alcoholic beverage production",
+      "product_ru": "Производство пива и безалкогольных напитков",
+      "looking_for": "Дистрибьюторы напитков",
+      "markets": [
+        "Германия",
+        "Литва",
+        "Мексика",
+        "Бельгия",
+        "Нидерланды",
+        "Соединенное Королевство"
+      ],
+      "website": "https://inbev.com",
+      "verified": false,
+      "page": "https://russiaexpo.org/en/c/ab-inbev-efes"
+    },
+    {
+      "brand": "ALPLA",
+      "legal_name": "\"АЛПЛА\" ООО",
+      "inn": "5056000026",
+      "category": "Packaging",
+      "product_en": "Plastic packaging",
+      "product_ru": "Пластиковая упаковка",
+      "looking_for": "Производители напитков и косметики",
+      "markets": [
+        "Польша",
+        "Германия",
+        "Китай",
+        "Нидерланды",
+        "Люксембург",
+        "Швейцария"
+      ],
+      "website": "https://alpla.com",
+      "verified": false,
+      "page": "https://russiaexpo.org/en/c/alpla"
+    },
+    {
+      "brand": "Alta Roma",
+      "legal_name": "ООО \"АЛМАФУД\"",
+      "inn": "7724642510",
+      "category": "Food & beverages",
+      "product_en": "roasted coffee: retail, professional and vending lines",
+      "product_ru": "обжаренный кофе: розничная, профессиональная и вендинговая линейки",
+      "looking_for": "розничные сети и HoReCa-дистрибьюторы",
+      "markets": [
+        "Германия",
+        "Швеция",
+        "Корея"
+      ],
+      "website": "https://almafood.ru",
+      "verified": false,
+      "page": "https://russiaexpo.org/en/c/alta-roma"
+    },
+    {
+      "brand": "Atria",
+      "legal_name": "ООО \"ПИТ-ПРОДУКТ\"",
+      "inn": "4703058668",
+      "category": "Food & beverages",
+      "product_en": "Meat products and ready meals",
+      "product_ru": "Мясные продукты и готовая еда",
+      "looking_for": "Ритейл-сети и импортёры мясной продукции",
+      "markets": [
+        "Бразилия",
+        "Беларусь",
+        "Польша",
+        "Латвия",
+        "Литва"
+      ],
+      "website": "https://atria.com",
+      "verified": false,
+      "page": "https://russiaexpo.org/en/c/atria"
+    },
+    {
+      "brand": "Borjomi",
+      "legal_name": "ООО \"ИДС БОРЖОМИ\"",
+      "inn": "7703599366",
+      "category": "Food & beverages",
+      "product_en": "Borjomi mineral water and beverages",
+      "product_ru": "Минеральная вода Borjomi и напитки",
+      "looking_for": "Дистрибьюторы напитков",
+      "markets": [
+        "Грузия"
+      ],
+      "website": "https://ids-borjomi.ru",
+      "verified": false,
+      "page": "https://russiaexpo.org/en/c/borjomi"
+    },
+    {
+      "brand": "CANPACK",
+      "legal_name": "ООО \"КЭН-ПАК ЗАВОД УПАКОВКИ\"",
+      "inn": "5004016145",
+      "category": "Packaging",
+      "product_en": "Metal packaging for beverages and food",
+      "product_ru": "Металлическая упаковка для напитков и продуктов питания",
+      "looking_for": "Производители напитков и пищевых продуктов",
+      "markets": [
+        "Польша",
+        "Китай",
+        "Объединенные Арабские Эмираты",
+        "Украина"
+      ],
+      "website": "https://canpack.com",
+      "verified": false,
+      "page": "https://russiaexpo.org/en/c/canpack"
+    },
+    {
+      "brand": "CNTL",
+      "legal_name": "ООО \"ГК \"КАНТАЛЬ\"",
+      "inn": "1610009648",
+      "category": "Food & beverages",
+      "product_en": "Raw milk and dairy products",
+      "product_ru": "Сырое молоко и молочная продукция",
+      "looking_for": "Импортёры молочной продукции",
+      "markets": [
+        "Беларусь",
+        "Казахстан",
+        "Азербайджан"
+      ],
+      "website": "https://cantal.ru",
+      "verified": false,
+      "page": "https://russiaexpo.org/en/c/cntl"
+    },
+    {
+      "brand": "Conflex",
+      "legal_name": "ЗАО \"КОНФЛЕКС СПБ\"",
+      "inn": "7806109091",
+      "category": "Packaging",
+      "product_en": "Packaging for confectionery, dairy and coffee products",
+      "product_ru": "Упаковка для кондитерских, молочных и кофейных товаров",
+      "looking_for": "Производители продуктов питания",
+      "markets": [
+        "Германия"
+      ],
+      "website": "https://conflex.ru",
+      "verified": false,
+      "page": "https://russiaexpo.org/en/c/conflex"
+    },
+    {
+      "brand": "DARIO",
+      "legal_name": "ООО \"САНФРУТ\"",
+      "inn": "5905024092",
+      "category": "Food & beverages",
+      "product_en": "DARIO premium juices and nectars",
+      "product_ru": "Соки и нектары премиум-бренда DARIO",
+      "looking_for": "Дистрибьюторы продуктов питания",
+      "markets": [
+        "Беларусь"
+      ],
+      "website": "https://dario.ru",
+      "verified": false,
+      "page": "https://russiaexpo.org/en/c/dario"
+    },
+    {
+      "brand": "DV Trading",
+      "legal_name": "ООО \"ДВ ТРЕЙДИНГ\"",
+      "inn": "7802836917",
+      "category": "Food & beverages",
+      "product_en": "Margarines, specialty fats, cocoa products, chocolate",
+      "product_ru": "Маргарины, спецжиры, какао-продукты, шоколад",
+      "looking_for": "Производители кондитерских изделий",
+      "markets": [
+        "Малайзия",
+        "Эстония",
+        "Нидерланды",
+        "Швеция",
+        "Франция"
+      ],
+      "website": "https://dvtrading.ru",
+      "verified": false,
+      "page": "https://russiaexpo.org/en/c/dv-trading"
+    },
+    {
+      "brand": "Dodo Brands",
+      "legal_name": "ООО \"ДОДО ФРАНЧАЙЗИНГ\"",
+      "inn": "1101140415",
+      "category": "Food & beverages",
+      "product_en": "Dodo Pizza restaurant chain and franchise",
+      "product_ru": "Пиццерии сети Dodo Pizza и франшиза",
+      "looking_for": "Инвесторы и франчайзи",
+      "markets": [],
+      "website": "https://dodobrands.io",
+      "verified": false,
+      "page": "https://russiaexpo.org/en/c/dodo-brands"
+    }
+  ]
+}

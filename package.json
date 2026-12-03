@@ -13,6 +13,7 @@
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:migrate": "npm --workspace @goulash/api run prisma:migrate",
-    "db:seed": "npm --workspace @goulash/api run prisma:seed"
+    "db:seed": "npm --workspace @goulash/api run prisma:seed",
+    "import:russia-expo": "npm --workspace @goulash/api run import:russia-expo --"
   }
 }

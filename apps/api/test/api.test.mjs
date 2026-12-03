@@ -6,11 +6,14 @@ import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
 import { Client } from 'pg';
 import 'dotenv/config';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const schema = `test_${randomUUID().replaceAll('-', '')}`;
 const databaseUrl = new URL(process.env.DATABASE_URL);
 databaseUrl.searchParams.set('schema', schema);
-const env = { ...process.env, DATABASE_URL: databaseUrl.toString(), PORT: '0' };
+const env = { ...process.env, DATABASE_URL: databaseUrl.toString(), PORT: '0', ENABLE_LOCAL_REVIEW: 'true' };
 let server, client, base;
 
 before(async () => {
@@ -106,4 +109,111 @@ test('пустая выдача, неизвестные значения, паг
     assert.equal(result.status, 400, query);
     assert.equal(result.body.error.code, 'VALIDATION_ERROR');
   }
+});
+
+test('импорт реальной выборки, повторный запуск, обновление и ошибочные записи', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'goulash-import-'));
+  const path = join(dir, 'catalog.json');
+  const catalog = JSON.parse(readFileSync('test/fixtures/russia-expo-sample.json', 'utf8'));
+  catalog.companies.push({ brand: 'Неизвестная категория', category: 'Food & beverages', product_ru: 'Пищевые товары', page: 'https://russiaexpo.org/en/c/unknown' });
+  catalog.companies.push({ brand: 'Без ссылки', category: 'Food & beverages', product_ru: 'Рыба' });
+  const run = () => spawnSync('npx', ['tsx', 'src/import/russia-expo-cli.ts', '--file', path, '--limit', '30'], { env, encoding: 'utf8' });
+  try {
+    writeFileSync(path, JSON.stringify(catalog));
+    const first = run();
+    assert.equal(first.status, 2, first.stderr);
+    const report = JSON.parse(first.stdout);
+    assert.deepEqual([report.created, report.updated, report.skipped], [5, 0, 2]);
+    const seafood = await get('/suppliers?category=seafood');
+    const supplier = seafood.body.items.find(s => s.name === '5 Морей');
+    assert.ok(supplier);
+    assert.equal(supplier.city, null);
+    assert.equal(supplier.type, 'UNKNOWN');
+    assert.deepEqual(supplier.deliveryRegions, []);
+    assert.equal(supplier.website, 'https://5morey.ru/');
+    assert.equal(supplier.sources[0].observations.find(o => o.field === 'DELIVERY_REGIONS').availability, 'UNKNOWN');
+    const regions = await get('/regions');
+    const moscow = regions.body.items.find(r => r.name === 'Москва').id;
+    const filtered = await get(`/suppliers?category=seafood&regionId=${moscow}`);
+    assert.ok(!filtered.body.items.some(s => s.name === '5 Морей'));
+    catalog.companies[0].product_ru = 'Рыбная продукция обновлена';
+    writeFileSync(path, JSON.stringify(catalog));
+    const second = run();
+    assert.equal(second.status, 2, second.stderr);
+    const updated = JSON.parse(second.stdout);
+    assert.deepEqual([updated.created, updated.updated, updated.skipped], [0, 5, 2]);
+    const again = await get('/suppliers?category=seafood');
+    assert.equal(again.body.items.filter(s => s.name === '5 Морей').length, 1);
+    assert.equal(again.body.items.find(s => s.name === '5 Морей').matchingOffers[0].name, 'Рыбная продукция обновлена');
+    const bad = spawnSync('npx', ['tsx', 'src/import/russia-expo-cli.ts', '--file', path, '--limit', '0'], { env, encoding: 'utf8' });
+    assert.equal(bad.status, 1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('неоднозначные записи сохраняются для проверки, устаревший сайт не выдаётся за контакт', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'goulash-review-'));
+  const path = join(dir, 'catalog.json');
+  const snapshot = JSON.parse(readFileSync('prisma/russia-expo-sample.json', 'utf8'));
+  const companies = snapshot.companies.filter(c => ['Alta Roma', 'Atria', 'DV Trading'].includes(c.brand));
+  const dv = companies.find(c => c.brand === 'DV Trading');
+  dv.product_ru = 'Шоколад'; dv.product_en = 'Chocolate';
+  const run = () => spawnSync('npx', ['tsx', 'src/import/russia-expo-cli.ts', '--file', path], { env, encoding: 'utf8' });
+  try {
+    writeFileSync(path, JSON.stringify({ companies }));
+    const first = run();
+    assert.equal(first.status, 0, first.stderr);
+    const meat = await get('/suppliers?category=meat-poultry');
+    const atria = meat.body.items.find(s => s.name === 'Atria');
+    assert.equal(atria.website, null);
+    const observation = atria.sources[0].observations.find(o => o.field === 'WEBSITE');
+    assert.equal(observation.observedValue, 'https://atria.com/');
+    assert.match(observation.note, /продала/);
+    const drinks = await get('/suppliers?category=beverages');
+    assert.ok(drinks.body.items.some(s => s.name === 'Alta Roma'));
+    dv.product_ru = 'Маргарины, спецжиры, какао-продукты, шоколад'; dv.product_en = 'Margarines, specialty fats, cocoa products, chocolate';
+    writeFileSync(path, JSON.stringify({ companies }));
+    const second = run();
+    assert.equal(second.status, 2, second.stderr);
+    assert.equal(JSON.parse(second.stdout).review, 1);
+    const sweets = await get('/suppliers?category=confectionery');
+    assert.ok(!sweets.body.items.some(s => s.name === 'DV Trading'));
+    const all = await get('/suppliers?limit=100');
+    const kept = all.body.items.find(s => s.name === 'DV Trading');
+    assert.ok(kept);
+    assert.equal(kept.matchingOffers[0].category, null);
+    const stored = await client.query(`SELECT reason, "rawData" FROM "${schema}"."ImportReview" WHERE "sourceUrl" = $1`, [dv.page]);
+    assert.equal(stored.rowCount, 1);
+    assert.equal(stored.rows[0].rawData.brand, 'DV Trading');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('ручные решения сохраняются при повторном импорте и не заменяются новой классификацией', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'goulash-decisions-'));
+  const path = join(dir, 'catalog.json');
+  const companies = ['approve', 'reject'].map(name => ({ brand: `Review ${name}`, category: 'Food & beverages', product_ru: 'Маргарины и шоколад', page: `https://russiaexpo.org/en/c/review-${name}` }));
+  const run = () => spawnSync('npx', ['tsx', 'src/import/russia-expo-cli.ts', '--file', path], { env, encoding: 'utf8' });
+  const decide = (id, body) => fetch(`${base}/reviews/${id}/decision`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  try {
+    writeFileSync(path, JSON.stringify({ companies }));
+    assert.equal(run().status, 2);
+    const queue = await get('/reviews');
+    const approved = queue.body.items.find(i => i.rawData.brand === 'Review approve');
+    const rejected = queue.body.items.find(i => i.rawData.brand === 'Review reject');
+    assert.ok(approved && rejected);
+    assert.equal((await decide(approved.id, { decision: 'approve', category: 'invalid' })).status, 400);
+    assert.equal((await decide(approved.id, { decision: 'approve', category: 'confectionery' })).status, 201);
+    assert.equal((await decide(rejected.id, { decision: 'reject' })).status, 201);
+    assert.equal((await decide(rejected.id, { decision: 'reject' })).status, 409);
+    companies[0].product_ru = 'Рыба'; companies[1].product_ru = 'Рыба';
+    writeFileSync(path, JSON.stringify({ companies }));
+    assert.equal(run().status, 0);
+    const sweets = await get('/suppliers?category=confectionery');
+    assert.ok(sweets.body.items.some(item => item.name === 'Review approve'));
+    const fish = await get('/suppliers?category=seafood');
+    assert.ok(!fish.body.items.some(item => item.name.startsWith('Review ')));
+    const after = await get('/reviews');
+    assert.ok(!after.body.items.some(item => item.id === approved.id || item.id === rejected.id));
+    const stored = await client.query(`SELECT status FROM "${schema}"."ImportReview" WHERE id = ANY($1::text[]) ORDER BY status`, [[approved.id, rejected.id]]);
+    assert.deepEqual(stored.rows.map(row => row.status), ['APPROVED', 'REJECTED']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

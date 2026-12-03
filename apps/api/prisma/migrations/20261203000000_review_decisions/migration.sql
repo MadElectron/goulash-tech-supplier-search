@@ -1,0 +1,2 @@
+CREATE TYPE "ReviewStatus" AS ENUM ('PENDING', 'APPROVED', 'REJECTED');
+ALTER TABLE "ImportReview" ADD COLUMN "status" "ReviewStatus" NOT NULL DEFAULT 'PENDING', ADD COLUMN "categorySlug" TEXT, ADD COLUMN "decidedAt" TIMESTAMP(3);

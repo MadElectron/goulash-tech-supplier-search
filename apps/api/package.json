@@ -7,10 +7,11 @@
     "start:dev": "tsx watch src/main.ts",
     "start": "node dist/main.js",
     "build": "tsc --noEmit && esbuild src/main.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/main.js",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --import tsx --test test/*.test.mjs",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:seed": "prisma db seed"
+    "prisma:seed": "prisma db seed",
+    "import:russia-expo": "tsx src/import/russia-expo-cli.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
