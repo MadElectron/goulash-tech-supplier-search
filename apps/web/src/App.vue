@@ -6,7 +6,9 @@ import { getCategories, getRegions, getSuppliers } from './api';
 import SearchFilters from './components/SearchFilters.vue';
 import SupplierCard from './components/SupplierCard.vue';
 import ToolsMenu from './components/ToolsMenu.vue';
-import type { Category, Region, SearchResult } from './types';
+import ComparisonBar from './components/ComparisonBar.vue';
+import SupplierComparison from './components/SupplierComparison.vue';
+import type { Category, Region, SearchResult, Supplier } from './types';
 
 const categories = ref<Category[]>([]), regions = ref<Region[]>([]);
 const category = ref(''), regionId = ref('');
@@ -15,6 +17,10 @@ const result = ref<SearchResult | null>(null);
 const loading = ref(false), categoryError = ref(false), regionError = ref(false), error = ref(false);
 const hasSearched = ref(false);
 const resultsSection = ref<HTMLElement | null>(null);
+const comparison = ref<Supplier[]>([]), comparisonOpen = ref(false);
+function clearComparison() { comparison.value = []; comparisonOpen.value = false; }
+function removeComparison(id: string) { comparison.value = comparison.value.filter(supplier => supplier.id !== id); if (comparison.value.length < 2) comparisonOpen.value = false; }
+function toggleComparison(supplier: Supplier) { if (comparison.value.some(item => item.id === supplier.id)) removeComparison(supplier.id); else if (comparison.value.length < 3) comparison.value.push(supplier); }
 let controller: AbortController | undefined;
 async function loadCategories() { try { categories.value = (await getCategories()).items; categoryError.value = false; } catch { categoryError.value = true; } }
 async function loadRegions() { try { regions.value = (await getRegions()).items; regionError.value = false; } catch { regionError.value = true; } }
@@ -27,6 +33,7 @@ async function loadSuppliers() {
   finally { if (controller === request) loading.value = false; }
 }
 async function search() {
+  clearComparison();
   applied.value = { category: category.value, regionId: regionId.value, page: 1 };
   hasSearched.value = true;
   void loadSuppliers();
@@ -34,6 +41,7 @@ async function search() {
   resultsSection.value?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
 }
 function reset() {
+  clearComparison();
   controller?.abort();
   controller = undefined;
   category.value = '';
@@ -51,7 +59,7 @@ onUnmounted(() => controller?.abort());
 </script>
 
 <template>
-  <ElConfigProvider :locale="ru"><div class="app-shell">
+  <ElConfigProvider :locale="ru"><div class="app-shell" :class="{ 'has-comparison': comparison.length }">
     <header class="site-header"><div class="container header-inner"><a href="/" class="brand" aria-label="Goulash.tech — на главную"><svg class="brand-symbol" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M35.8708 0H11.6535C5.21774 0 0 5.24615 0 11.7169V36.0662C0 42.5369 5.21774 47.7831 11.6535 47.7831H35.8708C42.3065 47.7831 47.5243 42.5369 47.5243 36.0662V11.7154C47.5243 5.24462 42.3065 0 35.8708 0Z" fill="#00FFFF"/><path d="M15.8418 15.9297H7.92188V23.8928V31.8558H15.8418V23.8928V15.9297ZM31.6827 15.9295V7.96484H23.7628H15.8413V15.9295H23.7628H31.6827ZM15.8413 31.8555V39.8201H23.7628H31.6827V31.8555H23.7628H15.8413ZM39.6031 23.8945H31.6831V31.8576H39.6031V23.8945Z" fill="#040406"/></svg><span>Goulash.tech</span></a><div class="header-note"><span class="header-note-dot"></span> СЕРВИС ДЛЯ ЗАКУПОК</div><span class="header-badge">ДЕМО-ВЕРСИЯ</span><ToolsMenu /></div></header>
     <main class="container">
       <div class="intro"><section class="hero"><div class="eyebrow"><span class="eyebrow-line"></span> ПОИСК ПОСТАВЩИКОВ ДЛЯ ВАШЕГО БИЗНЕСА</div><h1>Нужный продукт.<br /><em>Надёжный поставщик.</em></h1><p>Ингредиенты, готовая продукция и упаковка —<br class="desktop-break" /> найдите подходящие предложения в вашем регионе.</p></section>
@@ -62,11 +70,13 @@ onUnmounted(() => controller?.abort());
         <div v-if="loading" class="state-box"><span class="spinner" aria-hidden="true"></span><strong>Ищем поставщиков</strong><span>Загружаем актуальные данные каталога</span></div>
         <div v-else-if="error" class="state-box"><strong>Не удалось загрузить поставщиков</strong><span>Проверьте, что сервер API запущен, и попробуйте ещё раз.</span><ElButton @click="loadSuppliers">Попробовать снова</ElButton></div>
         <div v-else-if="result && !result.items.length" class="state-box"><strong>Ничего не найдено</strong><span>Попробуйте изменить категорию или регион доставки.</span><ElButton @click="reset">Сбросить фильтры</ElButton></div>
-        <div v-else-if="result" class="supplier-list"><SupplierCard v-for="supplier in result.items" :key="supplier.id" :supplier="supplier" :selected-category="applied.category" /></div>
+        <div v-else-if="result" class="supplier-list"><SupplierCard v-for="supplier in result.items" :key="supplier.id" :supplier="supplier" :selected-category="applied.category" :selected="comparison.some(item => item.id === supplier.id)" :comparison-full="comparison.length >= 3" @toggle-compare="toggleComparison" /></div>
         <nav v-if="result && result.pagination.totalPages > 1 && !loading && !error" class="pagination" aria-label="Страницы результатов"><ElButton :disabled="result.pagination.page <= 1" @click="page(result.pagination.page - 1)">← Назад</ElButton><span>Страница <strong>{{ result.pagination.page }}</strong> из {{ result.pagination.totalPages }}</span><ElButton :disabled="result.pagination.page >= result.pagination.totalPages" @click="page(result.pagination.page + 1)">Вперёд →</ElButton></nav>
       </section>
     </main>
     <footer class="site-footer"><div class="container footer-inner"><span class="footer-brand">Goulash.tech</span><span>ПОИСК НАЧИНАЕТСЯ ЗДЕСЬ</span><span>Демонстрационная версия</span></div></footer>
+    <ComparisonBar :suppliers="comparison" @remove="removeComparison" @clear="clearComparison" @open="comparisonOpen = true" />
+    <SupplierComparison v-model="comparisonOpen" :suppliers="comparison" @remove="removeComparison" />
   </div></ElConfigProvider>
 </template>
 
@@ -74,5 +84,7 @@ onUnmounted(() => controller?.abort());
 .brand { letter-spacing: -.04em; font-size: 23px; }
 .brand-symbol { width: 34px; height: 34px; flex: none; }
 .footer-brand { letter-spacing: -.04em; }
+.has-comparison { padding-bottom: 100px; }
 @media (max-width: 760px) { .header-inner { gap: 10px; justify-content: space-between; } .header-badge { display: none; } }
+@media (max-width: 760px) { .has-comparison { padding-bottom: 190px; } }
 </style>
