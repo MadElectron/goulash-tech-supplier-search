@@ -326,7 +326,19 @@ test('CSV API отключён без локального режима', async 
     assert.equal(cors.headers.get('access-control-allow-origin'), null);
     const upload = await fetch(`http://127.0.0.1:${port}/api/csv/import`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: 'anything' });
     assert.equal(upload.status, 404);
+    const parser = await fetch(`http://127.0.0.1:${port}/api/russia-expo/job`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ limit: 30 }) });
+    assert.equal(parser.status, 404);
   } finally { if (disabled.exitCode === null) { disabled.kill('SIGTERM'); await new Promise(resolve => disabled.once('exit', resolve)); } }
+});
+
+test('параметры запуска сбора проверяются до обращения к источнику', async () => {
+  for (const body of [{}, { limit: 0 }, { limit: 1001 }, { limit: 1.5 }, { limit: '30' }, { limit: 30, url: 'https://example.com' }]) {
+    const response = await fetch(`${base}/russia-expo/job`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    assert.equal(response.status, 400);
+  }
+  const current = await get('/russia-expo/job');
+  assert.equal(current.status, 200);
+  assert.equal(current.body.job, null);
 });
 
 test('CSV конфликты: предпросмотр, выбор полей, источник, повтор и устаревшая карточка', async () => {

@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { ElButton } from 'element-plus';
 import { Document, UploadFilled, CircleCheck, Close } from '@element-plus/icons-vue';
 import ToolsMenu from './components/ToolsMenu.vue';
+import RussiaExpoImport from './components/RussiaExpoImport.vue';
 
 type Entry = { row: number; status: string; reason?: string };
 type Report = { mode: 'preview' | 'import'; total: number; results: Entry[] };
@@ -67,7 +68,8 @@ async function send(apply: boolean) {
     <header><a class="home" href="/">← Goulash.tech</a><ToolsMenu /></header>
     <main>
       <h1>Импорт поставщиков</h1>
-      <p class="intro">Загрузите CSV, проверьте строки и подтвердите добавление в каталог.</p>
+      <p class="intro">Загрузите CSV или соберите данные из открытого источника.</p>
+      <RussiaExpoImport />
       <section ref="uploadPanel" class="panel upload-panel" aria-labelledby="file-heading">
         <div class="panel-heading"><div><h2 id="file-heading">Файл с поставщиками</h2><p>CSV в UTF-8, не больше 5 МиБ</p></div><a :href="`${base}/api/csv/template`" download>Скачать шаблон ↓</a></div>
         <p class="hint">Замените демонстрационные данные в шаблоне своими перед импортом.</p>
