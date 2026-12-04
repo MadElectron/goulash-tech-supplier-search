@@ -40,20 +40,6 @@ select:focus-visible {
 .search-field label {
   color: #394c4b;
 }
-.search-field select {
-  background: #f8fbfa;
-  border-color: #dfe9e7;
-  color: #435554;
-}
-.primary-button {
-  background: #294444;
-}
-.primary-button:hover {
-  background: #3b5b59;
-}
-.primary-button span {
-  color: #b7d8d3;
-}
 .text-button {
   color: #788888;
 }

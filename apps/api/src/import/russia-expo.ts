@@ -112,6 +112,7 @@ export async function importCatalog(
     if (report.examined >= limit) break;
     report.examined++;
     const rowUrl = prepared.item?.url ?? prepared.review?.url;
+    // Принятые и отклонённые вручную решения не перезаписываются очередным импортом.
     if (rowUrl && !manual) {
       const existingDecision = await prisma.importReview.findUnique({
         where: { sourceName_sourceUrl: { sourceName, sourceUrl: rowUrl } },

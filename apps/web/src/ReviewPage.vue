@@ -49,6 +49,7 @@ const reviewMoreBusy = ref(false),
   csvMoreError = ref('');
 const reviewSentinel = ref<HTMLElement | null>(null),
   csvSentinel = ref<HTMLElement | null>(null);
+// Ответы старой загрузки игнорируются после обновления страницы или ухода с неё.
 let observer: IntersectionObserver | undefined,
   generation = 0;
 const fields = [

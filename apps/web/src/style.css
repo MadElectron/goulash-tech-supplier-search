@@ -56,24 +56,6 @@ select:focus-visible {
   font-size: 25px;
   letter-spacing: -1.3px;
 }
-.brand-mark {
-  width: 34px;
-  height: 34px;
-  background: #253c2b;
-  color: #fff;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  font-size: 25px;
-  line-height: 1;
-  letter-spacing: -3px;
-  padding-right: 3px;
-}
-.brand-mark span,
-.brand-dot,
-.footer-brand span {
-  color: #a5c844;
-}
 .header-note {
   border-left: 1px solid #e5e9de;
   padding-left: 26px;
@@ -159,37 +141,10 @@ select:focus-visible {
   font-weight: 700;
   color: #394536;
 }
-.search-field select {
-  width: 100%;
-  height: 48px;
-  background: #f9faf7;
-  border: 1px solid #e3e8dc;
-  border-radius: 6px;
-  padding: 0 13px;
-  color: #43503f;
-}
 .search-actions {
   display: flex;
   align-items: center;
   gap: 15px;
-}
-.primary-button {
-  height: 48px;
-  background: #283f2e;
-  color: white;
-  border: 0;
-  border-radius: 6px;
-  padding: 0 20px;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.primary-button span {
-  margin-left: 15px;
-  color: #c3dc82;
-}
-.primary-button:hover {
-  background: #405d40;
 }
 .text-button {
   border: 0;
@@ -498,9 +453,6 @@ select:focus-visible {
   }
   .search-actions {
     justify-content: space-between;
-  }
-  .primary-button {
-    flex: 1;
   }
   .results {
     padding: 48px 0 60px;

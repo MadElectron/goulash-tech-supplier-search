@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import App from './App.vue';
-import ImportPage from './ImportPage.vue';
-import ReviewPage from './ReviewPage.vue';
-import AuthGate from './components/AuthGate.vue';
+import { defineAsyncComponent } from 'vue';
 import CollectionNotification from './components/CollectionNotification.vue';
+
+// Загружаем код страницы только при переходе на соответствующий адрес.
+const App = defineAsyncComponent(() => import('./App.vue'));
+const ImportPage = defineAsyncComponent(() => import('./ImportPage.vue'));
+const ReviewPage = defineAsyncComponent(() => import('./ReviewPage.vue'));
+const AuthGate = defineAsyncComponent(() => import('./components/AuthGate.vue'));
 const path = window.location.pathname;
 </script>
 <template>

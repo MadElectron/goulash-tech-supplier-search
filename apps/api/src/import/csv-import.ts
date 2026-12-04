@@ -9,6 +9,7 @@ type Decision = {
   supplierId?: string;
 };
 const identity = (row: SupplierCsvRow) => JSON.stringify([row.source_name, row.external_id]);
+// Порядок колонок фиксирует версию строки: повторный импорт не создаст дубль.
 export const csvHash = (row: SupplierCsvRow) =>
   createHash('sha256')
     .update(JSON.stringify(columns.map((c) => row[c])))
@@ -120,6 +121,7 @@ export async function processCsv(prisma: PrismaClient, text: string, commit: boo
         results.push({ row, ...(await inspect(prisma, data)) });
         continue;
       }
+      // Повторная проверка внутри транзакции учитывает изменения после предпросмотра.
       const result = await prisma.$transaction(
         async (tx) => {
           const decision = await inspect(tx, data);

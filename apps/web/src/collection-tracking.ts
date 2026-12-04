@@ -1,5 +1,6 @@
 export const collectionKey = 'russia-expo-pending-job';
 export const collectionStartedEvent = 'russia-expo-started';
+// sessionStorage сохраняет ID между переходами в этой вкладке, но не между разными вкладками.
 let fallbackId: string | null = null;
 export function pendingCollection() {
   try {

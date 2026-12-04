@@ -30,6 +30,7 @@ export class AuthService {
       throw new UnauthorizedException('Неверный пароль');
     const token = randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + lifetime);
+    // В базе храним хеш токена; смена пароля делает прежние сессии недействительными.
     await this.prisma.$transaction([
       this.prisma.adminSession.deleteMany({
         where: {
@@ -54,6 +55,7 @@ export class AuthService {
       },
     });
     if (!session) throw new UnauthorizedException('Сессия истекла. Войдите снова');
+    // CSRF-токен вычисляется из токена сессии и передаётся только вошедшему пользователю.
     return {
       csrfToken: createHmac('sha256', token).update('goulash-csrf-v1').digest('hex'),
       expiresAt: session.expiresAt,

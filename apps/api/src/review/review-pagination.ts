@@ -34,6 +34,7 @@ export function parseReviewPage(query: Record<string, unknown>): {
   }
 }
 export function reviewWhere(cursor?: Cursor) {
+  // Пара времени и ID задаёт устойчивый порядок даже после удаления последней карточки страницы.
   return {
     status: 'PENDING' as const,
     ...(cursor
