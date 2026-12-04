@@ -21,7 +21,13 @@ try {
   await page.waitForSelector('#admin-password', { visible: true });
   await page.type('#admin-password', password);
   await page.click('button[type="submit"]');
-  await page.waitForFunction(() => document.querySelector('h1')?.textContent?.includes('Импорт поставщиков'), { timeout: 15000 });
+  try {
+    await page.waitForFunction(() => document.querySelector('h1')?.textContent?.includes('Импорт поставщиков') || document.querySelector('form [role="alert"]'), { timeout: 15000 });
+  } catch {
+    throw new Error('Не удалось дождаться входа за 15 секунд. Проверьте работу API и интерфейса и повторите попытку.');
+  }
+  const loginError = await page.$eval('form [role="alert"]', el => el.textContent?.trim() || '').catch(() => '');
+  if (loginError) throw new Error(`Не удалось войти: ${loginError}. Проверьте AUDIT_PASSWORD и настройки API.`);
   for (const [name, path, heading] of [['home', '/', 'Нужный продукт'], ['import', '/import', 'Импорт поставщиков'], ['review', '/review', 'Проверка поставщиков']]) {
     await page.goto(new URL(path, base).href, { waitUntil: 'networkidle2' });
     const title = await page.$eval('h1', el => el.textContent || '');
