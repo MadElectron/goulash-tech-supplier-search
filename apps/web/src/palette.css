@@ -4,9 +4,9 @@ a:focus-visible, button:focus-visible, select:focus-visible { outline-color: #51
 .header-note { border-color: #dfe9e7; color: #788888; }
 .header-note-dot, .eyebrow-line { background: #8fafa9; }
 .header-badge { border-color: #dfe9e7; color: #788888; }
-.eyebrow, .section-kicker { color: #688785; }
+.eyebrow, .section-kicker { color: #586f6d; }
 .hero h1 em { color: #6f9694; }
-.hero p { color: #788888; }
+.hero p { color: #586f6d; }
 .search-panel { box-shadow: 0 8px 30px #29444408; }
 .search-field label { color: #394c4b; }
 .search-field select { background: #f8fbfa; border-color: #dfe9e7; color: #435554; }
@@ -15,7 +15,7 @@ a:focus-visible, button:focus-visible, select:focus-visible { outline-color: #51
 .primary-button span { color: #b7d8d3; }
 .text-button { color: #788888; }
 .text-button.error-text { color: #aa4c40; }
-.demo-note { color: #788888; }
+.demo-note { color: #586f6d; }
 .demo-note span { color: #8fafa9; }
 .results-heading { border-color: #dfe9e7; }
 .result-count { color: #879a98; }
@@ -36,5 +36,5 @@ a:focus-visible, button:focus-visible, select:focus-visible { outline-color: #51
 .secondary-button, .pagination button { border-color: #d5e5e1; color: #3d605c; }
 .spinner { border-color: #e1eeeb; border-top-color: #6f9694; }
 .site-footer { border-color: #dfe9e7; background: #f0f6f4; }
-.footer-inner { color: #91a5a2; }
+.footer-inner { color: #586f6d; }
 .footer-brand { color: #405e5b; }

@@ -160,5 +160,6 @@ main { margin-top: 65px; } h1 { font-size: clamp(32px, 5vw, 48px); margin-bottom
 .links { display: flex; gap: 22px; flex-wrap: wrap; }.links a { color: #267347; }.actions { display: flex; align-items: center; gap: 12px; margin: 24px 0 12px; flex-wrap: wrap; }.actions .el-select { width: 280px; }.actions .el-button + .el-button { margin-left: 0; }
 .problem { color: #a4372b; }.notice { color: #267347; }
 .load-more { text-align: center; margin: 20px 0 30px; }
+.review-shell :deep(.el-select__placeholder.is-transparent) { color: #5d7068; }
 .muted { color: #66766d; font-size: 14px; }.comparison { overflow-x: auto; }.comparison-head, .comparison-row { min-width: 680px; display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 14px; padding: 12px 0; border-bottom: 1px solid #e5eee8; align-items: start; }.comparison-head { color: #66766d; font-size: 13px; }.comparison-row span { overflow-wrap: anywhere; }.comparison-row :deep(.el-checkbox) { height: auto; align-items: flex-start; white-space: normal; }
 </style>

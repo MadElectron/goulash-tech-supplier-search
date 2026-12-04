@@ -23,7 +23,7 @@
 .search-field .el-select__wrapper.is-focused { box-shadow: 0 0 0 2px #62977a inset; }
 .search-field .el-select__suffix { margin-left: 20px; }
 .search-panel .el-button.search-submit { height: 48px; margin: 0; padding: 0 20px; border-radius: 6px; font-size: 12px; font-weight: 700; }
-.search-panel .el-button.search-reset { margin: 0; font-size: 12px; font-weight: 700; color: #788888; }
+.search-panel .el-button.search-reset { margin: 0; font-size: 12px; font-weight: 700; color: #586f6d; }
 .search-actions .el-button + .el-button, .pagination .el-button + .el-button { margin-left: 0; }
 .pagination .el-button { height: auto; }
 @media (max-width: 760px) {
