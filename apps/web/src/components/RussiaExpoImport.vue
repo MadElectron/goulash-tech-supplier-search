@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { protectedFetch } from "../auth";
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { ElButton, ElInputNumber, ElNotification } from "element-plus";
-import { CircleCheckFilled } from "@element-plus/icons-vue";
+import { ElButton, ElInputNumber } from "element-plus";
+import { collectionStarted } from "../collection-tracking";
 
 type Job = {
   id: string;
@@ -28,52 +28,6 @@ const running = computed(() => job.value?.status === "running");
 let timer: ReturnType<typeof setTimeout> | undefined;
 let disposed = false;
 let generation = 0;
-const pendingKey = "russia-expo-pending-job";
-let pendingId: string | null = null;
-try {
-  pendingId = sessionStorage.getItem(pendingKey);
-} catch {
-  /* Storage may be unavailable. */
-}
-function rememberPending(id: string | null) {
-  pendingId = id;
-  try {
-    if (id) sessionStorage.setItem(pendingKey, id);
-    else sessionStorage.removeItem(pendingKey);
-  } catch {
-    /* Keep tracking on this page. */
-  }
-}
-function updateJob(next: Job | null) {
-  job.value = next;
-  if (!next) {
-    rememberPending(null);
-    return;
-  }
-  if (next.status === "running") {
-    rememberPending(next.id);
-    return;
-  }
-  if (next.id !== pendingId) return;
-  rememberPending(null);
-  if (next.status === "completed" && next.report) {
-    const { created, updated, skipped, errors } = next.report;
-    ElNotification({
-      title: "Сбор данных завершён",
-      message: `Добавлено: ${created}, обновлено: ${updated}${skipped ? `, пропущено: ${skipped}` : ""}. Подробности — в отчёте.`,
-      icon: CircleCheckFilled,
-      customClass: skipped || errors.length ? "collection-finished-warning" : "collection-finished-success",
-      duration: 6000,
-    });
-  } else if (next.status === "failed") {
-    ElNotification({
-      title: "Не удалось завершить сбор",
-      message: "Подробности — на странице импорта.",
-      type: "error",
-      duration: 6000,
-    });
-  }
-}
 async function refresh() {
   const requestGeneration = generation;
   try {
@@ -84,7 +38,7 @@ async function refresh() {
       );
     const data = (await response.json()) as { job: Job | null };
     if (disposed || requestGeneration !== generation) return;
-    updateJob(data.job);
+    job.value = data.job;
     error.value = "";
     if (running.value) timer = setTimeout(refresh, 2000);
   } catch (e) {
@@ -118,8 +72,8 @@ async function start() {
     if (!response.ok)
       throw new Error(data?.error?.message || "Не удалось запустить сбор.");
     const started = data.job as Job;
-    rememberPending(started.id);
-    updateJob(started);
+    collectionStarted(started.id);
+    job.value = started;
     clearTimeout(timer);
     timer = setTimeout(refresh, 1000);
   } catch (e) {
