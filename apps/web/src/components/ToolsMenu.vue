@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ElDropdown, ElDropdownItem, ElDropdownMenu } from 'element-plus';
-import { ArrowDown } from '@element-plus/icons-vue';
+import { ArrowDown, UserFilled } from '@element-plus/icons-vue';
 import { onMounted } from 'vue';
 import { authenticated, checkSession, logout } from '../auth';
 
@@ -26,18 +26,17 @@ async function exit() {
 </script>
 
 <template>
-  <nav aria-label="Инструменты">
+  <nav class="tools-nav" aria-label="Инструменты">
+    <span v-if="authenticated" class="auth-status" role="status">
+      <UserFilled aria-hidden="true" /> Вы вошли
+    </span>
     <ElDropdown
       trigger="click"
       placement="bottom-end"
       @visible-change="(visible: boolean) => visible && refreshSession()"
     >
       <button class="tools-trigger" type="button">
-        <span class="trigger-copy">
-          <span>Инструменты</span>
-          <span v-if="authenticated" class="auth-status" role="status">Вы вошли</span>
-        </span>
-        <ArrowDown aria-hidden="true" />
+        Инструменты <ArrowDown aria-hidden="true" />
       </button>
       <template #dropdown>
         <ElDropdownMenu>
@@ -51,6 +50,12 @@ async function exit() {
 </template>
 
 <style scoped>
+.tools-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
 .tools-trigger {
   display: inline-flex;
   align-items: center;
@@ -69,27 +74,20 @@ async function exit() {
   background: #f3f8f5;
   border-color: #b8d3c3;
 }
-.trigger-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
 .auth-status {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   color: #315d4d;
-  font-size: 10px;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
 }
-.auth-status::before {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #4d8a65;
-  content: '';
+.auth-status svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
 }
 .tools-trigger svg {
   width: 12px;
@@ -100,5 +98,19 @@ a {
   width: 100%;
   color: inherit;
   text-decoration: none;
+}
+@media (max-width: 600px) {
+  .tools-nav {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .auth-status {
+    font-size: 10px;
+  }
+  .auth-status svg {
+    width: 12px;
+    height: 12px;
+  }
 }
 </style>

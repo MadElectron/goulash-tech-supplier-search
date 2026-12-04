@@ -20,10 +20,6 @@ select:focus-visible {
 .eyebrow-line {
   background: #8fafa9;
 }
-.header-badge {
-  border-color: #dfe9e7;
-  color: #788888;
-}
 .eyebrow,
 .section-kicker {
   color: #586f6d;

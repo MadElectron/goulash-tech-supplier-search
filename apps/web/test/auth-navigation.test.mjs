@@ -115,6 +115,23 @@ test(
         await page.$eval('.auth-status', (element) => element.textContent.trim()),
         'Вы вошли',
       );
+      assert.equal(await page.$('.tools-trigger .auth-status'), null);
+      assert.equal(await page.$('.header-badge'), null);
+      assert.equal(
+        await page.$eval('.auth-status', (element) => {
+          const rect = element.getBoundingClientRect();
+          return rect.left >= 0 && rect.right <= window.innerWidth;
+        }),
+        true,
+      );
+      assert.equal(
+        await page.$eval('.brand', (element) => {
+          const logo = element.getBoundingClientRect();
+          const menu = document.querySelector('.tools-nav').getBoundingClientRect();
+          return logo.right <= menu.left;
+        }),
+        true,
+      );
       assert.equal(
         await page.$eval('.tools-trigger', (element) => {
           const rect = element.getBoundingClientRect();

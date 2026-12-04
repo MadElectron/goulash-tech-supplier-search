@@ -151,7 +151,7 @@ onUnmounted(() => controller?.abort());
             ><span>Goulash.tech</span></a
           >
           <div class="header-note"><span class="header-note-dot"></span> СЕРВИС ДЛЯ ЗАКУПОК</div>
-          <span class="header-badge">ДЕМО-ВЕРСИЯ</span><ToolsMenu />
+          <ToolsMenu />
         </div>
       </header>
       <main class="container">
@@ -307,9 +307,6 @@ onUnmounted(() => controller?.abort());
   .header-inner {
     gap: 10px;
     justify-content: space-between;
-  }
-  .header-badge {
-    display: none;
   }
 }
 @media (max-width: 380px) {

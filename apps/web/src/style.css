@@ -72,16 +72,6 @@ select:focus-visible {
   background: #a6c84c;
   margin-right: 7px;
 }
-.header-badge {
-  margin-left: auto;
-  border: 1px solid #e5e9df;
-  border-radius: 20px;
-  padding: 8px 13px;
-  color: #788276;
-  font-size: 9px;
-  letter-spacing: 0.11em;
-  font-weight: 800;
-}
 .hero {
   padding: 74px 0 35px;
 }
