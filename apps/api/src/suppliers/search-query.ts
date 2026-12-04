@@ -1,11 +1,18 @@
 import { BadRequestException } from '@nestjs/common';
 
 export type SearchQuery = { category?: string; regionId?: string; page: number; limit: number };
+/**
+ * Проверяет параметры поиска и возвращает нормализованные фильтры и пагинацию.
+ * @param query Параметры HTTP-запроса.
+ * @returns Проверенные фильтры и параметры пагинации.
+ * @throws При некорректном или неизвестном параметре.
+ */
 export function parseSearchQuery(query: Record<string, unknown>): SearchQuery {
   const details: { field: string; message: string }[] = [];
   const allowed = new Set(['category', 'regionId', 'page', 'limit']);
   for (const key of Object.keys(query))
     if (!allowed.has(key)) details.push({ field: key, message: 'Неизвестный параметр' });
+  /** Проверяет необязательный непустой строковый параметр фильтра. */
   function optionalString(key: string) {
     const value = query[key];
     if (value === undefined) return undefined;
@@ -15,6 +22,7 @@ export function parseSearchQuery(query: Record<string, unknown>): SearchQuery {
     }
     return value.trim();
   }
+  /** Проверяет ограниченное положительное число или возвращает значение по умолчанию. */
   function positiveInteger(key: string, fallback: number, max: number) {
     const value = query[key];
     if (value === undefined) return fallback;

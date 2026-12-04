@@ -11,7 +11,9 @@ import { AuthService } from './auth.service';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
+  /** Подключает сервис проверки сессий. */
   constructor(@Inject(AuthService) private readonly auth: AuthService) {}
+  /** Проверяет сессию и CSRF-токен для запросов, изменяющих данные. */
   async canActivate(context: ExecutionContext) {
     context.switchToHttp().getResponse<ServerResponse>().setHeader('Cache-Control', 'no-store');
     const req = context.switchToHttp().getRequest<IncomingMessage>();

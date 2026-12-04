@@ -27,7 +27,9 @@ const rules: [string, RegExp][] = [
   ['ingredients', /ингредиент|стабилизатор|пектин|ingredients/i],
   ['frozen', /заморож|замороз|frozen/i],
 ];
+/** Возвращает обрезанную строку или пустое значение для неподходящего типа. */
 const str = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+/** Нормализует безопасную HTTP(S)-ссылку или возвращает null. */
 function httpUrl(value: unknown): string | null {
   try {
     const url = new URL(str(value));
@@ -38,6 +40,12 @@ function httpUrl(value: unknown): string | null {
     return null;
   }
 }
+/**
+ * Проверяет запись Russia Expo и подготавливает категорию либо причину ручной проверки.
+ * @param row Исходная запись каталога.
+ * @param chosenSlug Категория, выбранная вручную при проверке.
+ * @returns Подготовленную запись, причину проверки или признак неподходящей категории.
+ */
 export function prepare(
   row: unknown,
   chosenSlug?: string,
@@ -90,6 +98,14 @@ export function prepare(
   };
 }
 
+/**
+ * Импортирует ограниченную выборку каталога Russia Expo и возвращает отчёт обработки.
+ * @param prisma Подключение к базе данных.
+ * @param catalog Данные каталога с массивом companies.
+ * @param limit Максимальное число рассматриваемых подходящих записей.
+ * @param manual Параметры подтверждения отдельной записи оператором.
+ * @returns Счётчики созданных, обновлённых и пропущенных записей и ошибки.
+ */
 export async function importCatalog(
   prisma: PrismaClient,
   catalog: unknown,

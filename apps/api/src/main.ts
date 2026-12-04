@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ApiExceptionFilter } from './shared/api-exception.filter';
 
+/** Настраивает и запускает API, проверяя параметры авторизации и разрешённые источники. */
 async function bootstrap() {
   if (process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.length < 16)
     throw new Error('ADMIN_PASSWORD должен содержать не менее 16 символов');

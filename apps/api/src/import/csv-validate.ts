@@ -46,6 +46,7 @@ const categories = new Set([
   'spices-sauces',
   'oils-fats',
 ]);
+/** Проверяет HTTP(S)-ссылку без встроенных учётных данных. */
 const webUrl = (value: string) => {
   try {
     const url = new URL(value);
@@ -55,6 +56,12 @@ const webUrl = (value: string) => {
   }
 };
 
+/**
+ * Разбирает CSV, проверяет заголовки и строки и собирает ошибки по полям.
+ * @param text CSV в UTF-8 после декодирования.
+ * @returns Число строк, подготовленные данные и ошибки по строкам и полям.
+ * @throws Если файл пуст, повреждён или содержит неверные заголовки.
+ */
 export function parseSupplierCsv(text: string): {
   total: number;
   valid: number;
@@ -92,6 +99,7 @@ export function parseSupplierCsv(text: string): {
   for (const entry of parsed.slice(1)) {
     const rowNumber = entry.info.lines;
     const rowErrors: RowError[] = [];
+    /** Добавляет ошибку поля к результатам проверки текущей строки. */
     const fail = (field: string, message: string) =>
       rowErrors.push({ row: rowNumber, field, message });
     if (entry.record.length !== headers.length)
@@ -134,6 +142,7 @@ export function parseSupplierCsv(text: string): {
   return { total, valid: total - invalid, invalid, errors, rows };
 }
 
+/** Возвращает итог проверки CSV без подготовленных строк для импорта. */
 export function validateCsv(text: string) {
   const { rows: _rows, ...report } = parseSupplierCsv(text);
   return report;

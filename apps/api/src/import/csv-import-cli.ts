@@ -4,6 +4,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client';
 import { processCsv } from './csv-import';
 
+/** Выполняет проверку или импорт CSV согласно аргументам командной строки. */
 async function main() {
   const args = process.argv.slice(2);
   if (

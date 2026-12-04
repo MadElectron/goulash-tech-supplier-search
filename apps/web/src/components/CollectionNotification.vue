@@ -19,6 +19,7 @@ let notice: ReturnType<typeof ElNotification> | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let disposed = false,
   polling = false;
+/** Показывает постоянное уведомление о работающем сборе. */
 function showRunning() {
   notice?.close();
   notice = ElNotification({
@@ -28,6 +29,7 @@ function showRunning() {
     duration: 0,
   });
 }
+/** Проверяет состояние сбора и заменяет уведомление его итогом. */
 async function poll() {
   const id = pendingCollection();
   if (!id || !authenticated.value || disposed || polling) return;
@@ -76,11 +78,13 @@ async function poll() {
     if (!disposed && authenticated.value && pendingCollection()) timer = setTimeout(poll, 2000);
   }
 }
+/** Показывает уведомление и начинает отслеживать только что запущенный сбор. */
 function started() {
   clearTimeout(timer);
   showRunning();
   void poll();
 }
+/** Восстанавливает сессию для отслеживания сбора после перехода на другую страницу. */
 async function restoreSession() {
   try {
     await checkSession();

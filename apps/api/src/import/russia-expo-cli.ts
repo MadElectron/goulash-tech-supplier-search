@@ -5,6 +5,7 @@ import { PrismaClient } from '../generated/prisma/client';
 import { importCatalog } from './russia-expo';
 import { fetchCatalog } from './fetch-catalog';
 
+/** Загружает каталог Russia Expo из сети или файла и запускает импорт. */
 async function main() {
   let file: string | undefined,
     limit = 30;

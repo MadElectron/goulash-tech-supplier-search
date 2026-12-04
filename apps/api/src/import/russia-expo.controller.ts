@@ -6,10 +6,13 @@ import { RussiaExpoJobsService } from './russia-expo-jobs';
 @UseGuards(AuthGuard)
 @Controller('russia-expo')
 export class RussiaExpoController {
+  /** Подключает сервис фонового сбора Russia Expo. */
   constructor(@Inject(RussiaExpoJobsService) private readonly jobs: RussiaExpoJobsService) {}
+  /** Возвращает состояние последнего запуска сбора. */
   @Get('job') current() {
     return { job: this.jobs.current() };
   }
+  /** Проверяет лимит и запускает фоновый сбор Russia Expo. */
   @Post('job') start(@Body() body: unknown) {
     if (
       !body ||

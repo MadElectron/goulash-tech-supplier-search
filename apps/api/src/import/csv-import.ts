@@ -8,12 +8,15 @@ type Decision = {
   reason?: string;
   supplierId?: string;
 };
+/** Формирует составной идентификатор строки источника. */
 const identity = (row: SupplierCsvRow) => JSON.stringify([row.source_name, row.external_id]);
 // Порядок колонок фиксирует версию строки: повторный импорт не создаст дубль.
+/** Вычисляет хеш содержимого строки в фиксированном порядке колонок. */
 export const csvHash = (row: SupplierCsvRow) =>
   createHash('sha256')
     .update(JSON.stringify(columns.map((c) => row[c])))
     .digest('hex');
+/** Извлекает уникальные непустые названия регионов доставки из строки CSV. */
 const regions = (row: SupplierCsvRow) => [
   ...new Set(
     row.delivery_regions
@@ -23,6 +26,7 @@ const regions = (row: SupplierCsvRow) => [
   ),
 ];
 
+/** Проверяет справочники, повторный импорт и возможное совпадение поставщика. */
 async function inspect(db: Db, row: SupplierCsvRow): Promise<Decision> {
   const existing = await db.csvImportRecord.findUnique({
     where: {
@@ -79,6 +83,13 @@ async function inspect(db: Db, row: SupplierCsvRow): Promise<Decision> {
   return { status: 'ready' };
 }
 
+/**
+ * Проверяет строки CSV и при подтверждении сохраняет записи или отправляет конфликты на проверку.
+ * @param prisma Подключение к базе данных.
+ * @param text Содержимое CSV.
+ * @param commit При true сохраняет строки; при false выполняет только предпросмотр.
+ * @returns Результаты обработки с указанием статуса каждой строки.
+ */
 export async function processCsv(prisma: PrismaClient, text: string, commit: boolean) {
   const parsed = parseSupplierCsv(text);
   const results: { row: number; status: string; reason?: string }[] = [];

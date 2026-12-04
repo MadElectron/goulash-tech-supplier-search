@@ -1,6 +1,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import { validateCsv } from './csv-validate';
 
+/** Читает CSV-файл и выводит отчёт о проверке без записи в базу. */
 async function main() {
   const args = process.argv.slice(2);
   if (args.length !== 2 || args[0] !== '--file' || !args[1])

@@ -2,6 +2,7 @@
 import { ElDropdown, ElDropdownItem, ElDropdownMenu } from 'element-plus';
 import { ArrowDown } from '@element-plus/icons-vue';
 import { authenticated, logout } from '../auth';
+/** Завершает сессию и возвращает пользователя на главную страницу. */
 async function exit() {
   try {
     await logout();

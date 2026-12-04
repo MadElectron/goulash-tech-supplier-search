@@ -3,11 +3,19 @@ import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
 import { parse } from 'dotenv';
 
+/** Проверяет, указывает ли адрес на локальный компьютер. */
 export function isLocal(base) {
   return ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);
 }
 
 // The local server password is never picked up automatically for a public URL.
+/**
+ * Выбирает явно переданный пароль или локальную настройку, не читая её для публичного адреса.
+ * @param base Адрес проверяемого приложения.
+ * @param explicit Пароль, явно переданный через окружение.
+ * @param envPath Путь к локальному файлу настроек.
+ * @returns Пароль с указанием источника либо null, если пароль не найден.
+ */
 export async function findPassword(base, explicit, envPath) {
   if (explicit) return { password: explicit, source: 'environment' };
   if (isLocal(base)) {
@@ -22,6 +30,7 @@ export async function findPassword(base, explicit, envPath) {
   return null;
 }
 
+/** Запрашивает пароль в терминале без отображения вводимых символов. */
 export async function askPassword() {
   if (!process.stdin.isTTY)
     throw new Error(
@@ -29,6 +38,7 @@ export async function askPassword() {
     );
   process.stderr.write('Введите пароль администратора и нажмите Enter (символы не отображаются): ');
   const silentOutput = new Writable({
+    /** Принимает вывод readline, не показывая вводимый пароль. */
     write(_chunk, _encoding, done) {
       done();
     },
@@ -59,6 +69,7 @@ export async function askPassword() {
   }
 }
 
+/** Преобразует статус ошибки входа в понятную рекомендацию для пользователя. */
 export function loginFailure(status, retryAfter) {
   if (status === 401)
     return 'Неверный пароль. Проверьте ADMIN_PASSWORD в apps/api/.env и перезапустите API, если меняли его.';

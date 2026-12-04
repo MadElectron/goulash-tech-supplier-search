@@ -298,6 +298,7 @@ const suppliers: DemoSupplier[] = [
   },
 ];
 
+/** Пересоздаёт демонстрационных поставщиков и связанные данные в настроенной базе. */
 async function main() {
   await prisma.supplierNote.deleteMany();
   await prisma.certificate.deleteMany();

@@ -19,7 +19,9 @@ import { parseReviewPage, reviewNextCursor, reviewWhere } from './review-paginat
 @UseGuards(AuthGuard)
 @Controller('reviews')
 export class ReviewController {
+  /** Подключает базу для обработки записей Russia Expo. */
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  /** Возвращает порцию ожидающих проверки записей Russia Expo. */
   @Get() async list(@Query() query: Record<string, unknown>) {
     const { limit, cursor } = parseReviewPage(query);
     const rows = await this.prisma.importReview.findMany({
@@ -29,6 +31,7 @@ export class ReviewController {
     });
     return { items: rows.slice(0, limit), nextCursor: reviewNextCursor(rows, limit) };
   }
+  /** Применяет решение по категории или отклоняет запись Russia Expo. */
   @Post(':id/decision') async decide(@Param('id') id: string, @Body() body: unknown) {
     if (!body || typeof body !== 'object' || Array.isArray(body))
       throw new BadRequestException('Укажите решение');

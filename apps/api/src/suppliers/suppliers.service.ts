@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { SearchQuery } from './search-query';
 import { columns, validateCsv } from '../import/csv-validate';
 
+/** Строит условие поиска активных поставщиков по предложению и региону доставки. */
 function supplierFilter(category?: string, regionId?: string): Prisma.SupplierWhereInput {
   return {
     isActive: true,
@@ -16,6 +17,7 @@ function supplierFilter(category?: string, regionId?: string): Prisma.SupplierWh
     ...(regionId ? { regions: { some: { regionId } } } : {}),
   };
 }
+/** Экранирует CSV-значение и защищает таблицы от выполнения формул. */
 function csvCell(value: string) {
   const safe = /^(?:[\t\r\n]| *[=+@\-])/.test(value) ? `'${value}` : value;
   return `"${safe.replace(/"/g, '""')}"`;
@@ -23,7 +25,9 @@ function csvCell(value: string) {
 
 @Injectable()
 export class SuppliersService {
+  /** Подключает базу для поиска и выгрузки поставщиков. */
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  /** Возвращает отсортированный справочник категорий. */
   async categories() {
     return {
       items: await this.prisma.category.findMany({
@@ -32,6 +36,7 @@ export class SuppliersService {
       }),
     };
   }
+  /** Возвращает отсортированный справочник регионов. */
   async regions() {
     return {
       items: await this.prisma.region.findMany({
@@ -40,6 +45,7 @@ export class SuppliersService {
       }),
     };
   }
+  /** Ищет поставщиков и возвращает подходящие предложения, источники и сведения пагинации. */
   async search({ category, regionId, page, limit }: SearchQuery) {
     const where = supplierFilter(category, regionId);
     const [total, suppliers] = await this.prisma.$transaction([
@@ -161,6 +167,7 @@ export class SuppliersService {
     };
   }
 
+  /** Формирует CSV всех найденных предложений в формате импорта. */
   async exportCsv({ category, regionId }: SearchQuery) {
     const maxRows = 5000;
     const suppliers = await this.prisma.supplier.findMany({

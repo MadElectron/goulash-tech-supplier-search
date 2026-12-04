@@ -4,6 +4,7 @@ type Response = { status(code: number): Response; json(body: unknown): unknown }
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(ApiExceptionFilter.name);
+  /** Преобразует исключение в единый JSON-ответ API и журналирует внутренние ошибки. */
   catch(exception: unknown, host: ArgumentsHost) {
     const response = host.switchToHttp().getResponse<Response>();
     if (exception instanceof HttpException) {

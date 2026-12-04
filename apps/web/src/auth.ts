@@ -3,6 +3,7 @@ import { ref } from 'vue';
 const base = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 export const authenticated = ref(false);
 let csrfToken = '';
+/** Проверяет текущую сессию и сохраняет CSRF-токен в памяти страницы. */
 export async function checkSession() {
   const response = await fetch(`${base}/api/auth/session`, { cache: 'no-store' });
   if (response.status === 401 || response.status === 404) {
@@ -16,6 +17,7 @@ export async function checkSession() {
   authenticated.value = true;
   return true;
 }
+/** Отправляет пароль и обновляет состояние авторизации после успешного входа. */
 export async function login(password: string) {
   const response = await fetch(`${base}/api/auth/login`, {
     method: 'POST',
@@ -28,6 +30,12 @@ export async function login(password: string) {
   }
   await checkSession();
 }
+/**
+ * Выполняет запрос с CSRF-токеном для изменяющих методов и обрабатывает истечение сессии.
+ * @param input Адрес или объект запроса.
+ * @param init Параметры запроса.
+ * @returns Ответ сервера; при статусе 401 сбрасывает состояние авторизации.
+ */
 export async function protectedFetch(input: RequestInfo | URL, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
   if (init.method && !['GET', 'HEAD', 'OPTIONS'].includes(init.method.toUpperCase()))
@@ -39,6 +47,7 @@ export async function protectedFetch(input: RequestInfo | URL, init: RequestInit
   }
   return response;
 }
+/** Завершает серверную сессию и очищает состояние авторизации. */
 export async function logout() {
   const response = await protectedFetch(`${base}/api/auth/logout`, { method: 'POST' });
   if (!response.ok && response.status !== 401) throw new Error('Не удалось выйти');

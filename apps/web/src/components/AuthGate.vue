@@ -6,6 +6,7 @@ const loading = ref(true),
   busy = ref(false),
   password = ref(''),
   error = ref('');
+/** Проверяет наличие сессии перед показом служебной страницы. */
 async function verify() {
   loading.value = true;
   error.value = '';
@@ -17,6 +18,7 @@ async function verify() {
     loading.value = false;
   }
 }
+/** Отправляет пароль формы и показывает ошибку входа при неудаче. */
 async function submit() {
   if (busy.value || !password.value) return;
   busy.value = true;

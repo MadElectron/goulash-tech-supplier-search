@@ -28,6 +28,11 @@ export const regionData = [
   ['Приморский край', 'Дальневосточный'],
 ] as const;
 
+/**
+ * Добавляет недостающие справочные категории и регионы в одной транзакции.
+ * @param prisma Подключение к базе данных.
+ * @returns Количество добавленных категорий и регионов.
+ */
 export async function ensureReferenceData(prisma: PrismaClient) {
   return prisma.$transaction(async (tx) => {
     const addedCategories = await tx.category.createMany({

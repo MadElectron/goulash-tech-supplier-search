@@ -20,7 +20,9 @@ import { AuthGuard } from './auth.guard';
 const attempts = new Map<string, { count: number; until: number }>();
 @Controller('auth')
 export class AuthController {
+  /** Подключает сервис авторизации. */
   constructor(@Inject(AuthService) private readonly auth: AuthService) {}
+  /** Проверяет пароль и выдаёт cookie сессии с ограничением попыток входа. */
   @Post('login')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
@@ -71,11 +73,13 @@ export class AuthController {
       throw error;
     }
   }
+  /** Возвращает состояние действующей сессии и CSRF-токен. */
   @Get('session')
   @Header('Cache-Control', 'no-store')
   async session(@Req() req: IncomingMessage) {
     return { authenticated: true, ...(await this.auth.session(req)) };
   }
+  /** Удаляет текущую сессию и очищает её cookie. */
   @Post('logout')
   @HttpCode(200)
   @UseGuards(AuthGuard)

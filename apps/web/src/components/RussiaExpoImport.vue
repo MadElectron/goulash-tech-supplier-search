@@ -28,6 +28,7 @@ const running = computed(() => job.value?.status === 'running');
 let timer: ReturnType<typeof setTimeout> | undefined;
 let disposed = false;
 let generation = 0;
+/** Обновляет состояние последнего сбора и повторяет запрос при необходимости. */
 async function refresh() {
   const requestGeneration = generation;
   try {
@@ -45,6 +46,7 @@ async function refresh() {
     timer = setTimeout(refresh, 5000);
   }
 }
+/** Проверяет лимит и запускает сбор Russia Expo через защищённый API. */
 async function start() {
   if (
     loading.value ||

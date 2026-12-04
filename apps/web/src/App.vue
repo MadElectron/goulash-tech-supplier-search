@@ -26,19 +26,23 @@ const hasSearched = ref(false);
 const resultsSection = ref<HTMLElement | null>(null);
 const comparison = ref<Supplier[]>([]),
   comparisonOpen = ref(false);
+/** Очищает выбранных поставщиков и закрывает окно сравнения. */
 function clearComparison() {
   comparison.value = [];
   comparisonOpen.value = false;
 }
+/** Удаляет поставщика из сравнения и закрывает его при недостаточном числе карточек. */
 function removeComparison(id: string) {
   comparison.value = comparison.value.filter((supplier) => supplier.id !== id);
   if (comparison.value.length < 2) comparisonOpen.value = false;
 }
+/** Добавляет или убирает поставщика из сравнения с ограничением количества. */
 function toggleComparison(supplier: Supplier) {
   if (comparison.value.some((item) => item.id === supplier.id)) removeComparison(supplier.id);
   else if (comparison.value.length < 3) comparison.value.push(supplier);
 }
 let controller: AbortController | undefined;
+/** Загружает категории для фильтра и отслеживает ошибку запроса. */
 async function loadCategories() {
   try {
     categories.value = (await getCategories()).items;
@@ -47,6 +51,7 @@ async function loadCategories() {
     categoryError.value = true;
   }
 }
+/** Загружает регионы для фильтра и отслеживает ошибку запроса. */
 async function loadRegions() {
   try {
     regions.value = (await getRegions()).items;
@@ -55,6 +60,7 @@ async function loadRegions() {
     regionError.value = true;
   }
 }
+/** Загружает текущую страницу поиска, отменяя предыдущий запрос. */
 async function loadSuppliers() {
   controller?.abort();
   const request = new AbortController();
@@ -72,6 +78,7 @@ async function loadSuppliers() {
     if (controller === request) loading.value = false;
   }
 }
+/** Применяет фильтры, запускает поиск и прокручивает страницу к результатам. */
 async function search() {
   clearComparison();
   exportError.value = '';
@@ -84,6 +91,7 @@ async function search() {
     block: 'start',
   });
 }
+/** Сбрасывает фильтры, результаты и сравнение в исходное состояние. */
 function reset() {
   clearComparison();
   exportError.value = '';
@@ -101,10 +109,12 @@ function reset() {
     behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
   });
 }
+/** Применяет выбранный номер страницы и загружает результаты. */
 function page(value: number) {
   applied.value = { ...applied.value, page: value };
   void loadSuppliers();
 }
+/** Запускает выгрузку текущей выборки и отображает возможную ошибку. */
 async function exportCsv() {
   exporting.value = true;
   exportError.value = '';

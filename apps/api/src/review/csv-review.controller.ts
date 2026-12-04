@@ -36,6 +36,7 @@ const include = {
   offers: { include: { category: true }, orderBy: { id: 'asc' as const } },
   sources: { orderBy: { id: 'asc' as const } },
 };
+/** Собирает текущие данные поставщика и версию снимка для проверки конфликта. */
 async function supplierSnapshot(db: Db, id: string) {
   const supplier = await db.supplier.findUnique({ where: { id }, include });
   if (!supplier) return null;
@@ -65,6 +66,7 @@ async function supplierSnapshot(db: Db, id: string) {
   };
   return { current, version: createHash('sha256').update(JSON.stringify(current)).digest('hex') };
 }
+/** Проверяет структуру сохранённой строки CSV перед принятием решения. */
 function validRow(raw: Prisma.JsonValue): SupplierCsvRow {
   if (
     !raw ||
@@ -79,7 +81,9 @@ function validRow(raw: Prisma.JsonValue): SupplierCsvRow {
 @UseGuards(AuthGuard)
 @Controller('csv-reviews')
 export class CsvReviewController {
+  /** Подключает базу для проверки CSV-конфликтов. */
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  /** Возвращает порцию CSV-конфликтов со снимками текущих карточек. */
   @Get() async list(@Query() query: Record<string, unknown>) {
     const { limit, cursor } = parseReviewPage(query);
     const rows = await this.prisma.csvReview.findMany({
@@ -95,6 +99,7 @@ export class CsvReviewController {
     );
     return { items, nextCursor: reviewNextCursor(rows, limit) };
   }
+  /** Принимает выбранные сведения из CSV или отклоняет версию строки. */
   @Post(':id/decision') async decide(@Param('id') id: string, @Body() body: unknown) {
     if (!body || typeof body !== 'object' || Array.isArray(body))
       throw new BadRequestException('Некорректное решение');

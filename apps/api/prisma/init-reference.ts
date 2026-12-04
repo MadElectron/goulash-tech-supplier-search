@@ -3,6 +3,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
 import { ensureReferenceData } from './reference-data';
 
+/** Подключает базу и добавляет отсутствующие категории и регионы без удаления данных. */
 async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('Не задан DATABASE_URL');

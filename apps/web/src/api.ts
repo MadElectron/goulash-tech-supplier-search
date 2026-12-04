@@ -1,13 +1,17 @@
 import type { Category, Region, SearchResult } from './types';
 
 const base = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+/** Выполняет GET-запрос к API и возвращает разобранный JSON. */
 async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(`${base}/api${path}`, { signal });
   if (!response.ok) throw new Error(`Ошибка сервера (${response.status})`);
   return response.json() as Promise<T>;
 }
+/** Загружает справочник категорий. */
 export const getCategories = () => request<{ items: Category[] }>('/categories');
+/** Загружает справочник регионов. */
 export const getRegions = () => request<{ items: Region[] }>('/regions');
+/** Загружает страницу поставщиков с выбранными фильтрами и возможностью отмены. */
 export function getSuppliers(
   filters: { category: string; regionId: string; page: number },
   signal: AbortSignal,
@@ -17,6 +21,7 @@ export function getSuppliers(
   if (filters.regionId) query.set('regionId', filters.regionId);
   return request<SearchResult>(`/suppliers?${query}`, signal);
 }
+/** Скачивает CSV всех предложений, соответствующих выбранным фильтрам. */
 export async function downloadSuppliersCsv(filters: { category: string; regionId: string }) {
   const query = new URLSearchParams();
   if (filters.category) query.set('category', filters.category);

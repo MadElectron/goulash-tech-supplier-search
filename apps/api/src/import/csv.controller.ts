@@ -21,19 +21,24 @@ const limit = 5 * 1024 * 1024;
 @UseGuards(AuthGuard)
 @Controller('csv')
 export class CsvController {
+  /** Подключает базу для предпросмотра и импорта CSV. */
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  /** Отдаёт CSV-шаблон для заполнения. */
   @Get('template')
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="suppliers-template.csv"')
   async template() {
     return readFile(join(process.cwd(), 'prisma/suppliers-template.csv'), 'utf8');
   }
+  /** Проверяет присланный CSV без сохранения данных. */
   @Post('preview') async preview(@Req() req: IncomingMessage) {
     return this.run(req, false);
   }
+  /** Проверяет присланный CSV и сохраняет допустимые записи. */
   @Post('import') async import(@Req() req: IncomingMessage) {
     return this.run(req, true);
   }
+  /** Читает ограниченный по размеру поток CSV и запускает выбранный режим обработки. */
   private async run(req: IncomingMessage, apply: boolean) {
     if (
       req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/octet-stream'

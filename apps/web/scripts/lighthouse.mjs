@@ -5,6 +5,7 @@ import puppeteer from 'puppeteer-core';
 import lighthouse from 'lighthouse';
 import { askPassword, findPassword, isLocal, loginFailure } from './audit-helpers.mjs';
 
+/** Входит в приложение и создаёт Lighthouse-отчёты для трёх страниц. */
 async function main() {
   let base;
   try {

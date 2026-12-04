@@ -42,6 +42,7 @@ const canImport = computed(
     report.value?.mode === 'preview' &&
     report.value.results.some((entry) => entry.status === 'ready' || entry.status === 'conflict'),
 );
+/** Проверяет выбранный файл и запускает предварительную обработку CSV. */
 async function selectFile(file?: File) {
   const seq = ++selection;
   report.value = null;
@@ -72,11 +73,13 @@ async function selectFile(file?: File) {
     if (seq === selection) error.value = 'Не удалось прочитать файл.';
   }
 }
+/** Передаёт выбранный через диалог файл на проверку. */
 function choose(event: Event) {
   const input = event.target as HTMLInputElement;
   void selectFile(input.files?.[0]);
   input.value = '';
 }
+/** Обрабатывает перетаскивание одного файла в область загрузки. */
 function drop(event: DragEvent) {
   event.preventDefault();
   dragging.value = false;
@@ -93,12 +96,14 @@ function drop(event: DragEvent) {
   }
   if (files?.length) void selectFile(files[0]);
 }
+/** Показывает область сброса, когда файл находится над панелью загрузки. */
 function dragOver(event: DragEvent) {
   if (!event.dataTransfer?.types.includes('Files')) return;
   event.preventDefault();
   dragging.value =
     !busy.value && event.target instanceof Node && !!uploadPanel.value?.contains(event.target);
 }
+/** Скрывает область сброса при выходе файла за пределы окна. */
 function dragLeave(event: DragEvent) {
   if (!event.relatedTarget) dragging.value = false;
 }
@@ -112,6 +117,7 @@ onUnmounted(() => {
   window.removeEventListener('dragleave', dragLeave);
   window.removeEventListener('drop', drop);
 });
+/** Сбрасывает выбранный файл и результаты проверки. */
 function removeFile() {
   if (!busy.value) void selectFile();
 }
@@ -122,6 +128,7 @@ const sizeLabel = computed(() =>
       ? `${(fileSize.value / 1024).toFixed(1)} КБ`
       : `${(fileSize.value / (1024 * 1024)).toFixed(2)} МБ`,
 );
+/** Отправляет файл на предварительную проверку или подтверждённый импорт. */
 async function send(apply: boolean) {
   if (!contents.value || busy.value || (apply && !canImport.value)) return;
   busy.value = true;

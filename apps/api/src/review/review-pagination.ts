@@ -1,10 +1,17 @@
 import { BadRequestException } from '@nestjs/common';
 
 type Cursor = { observedAt: Date; id: string };
+/**
+ * Проверяет размер страницы и декодирует курсор очереди проверки.
+ * @param query Параметры limit и cursor HTTP-запроса.
+ * @returns Проверенный размер страницы и, при наличии, декодированную позицию.
+ * @throws При неизвестных или некорректных параметрах.
+ */
 export function parseReviewPage(query: Record<string, unknown>): {
   limit: number;
   cursor?: Cursor;
 } {
+  /** Прерывает обработку при некорректных параметрах страницы очереди. */
   const fail = () => {
     throw new BadRequestException({
       error: { code: 'VALIDATION_ERROR', message: 'Некорректные параметры запроса', details: [] },
@@ -33,6 +40,7 @@ export function parseReviewPage(query: Record<string, unknown>): {
     return fail();
   }
 }
+/** Создаёт фильтр ожидающих записей после указанного курсора. */
 export function reviewWhere(cursor?: Cursor) {
   // Пара времени и ID задаёт устойчивый порядок даже после удаления последней карточки страницы.
   return {
@@ -47,6 +55,7 @@ export function reviewWhere(cursor?: Cursor) {
       : {}),
   };
 }
+/** Кодирует позицию последней записи, если существует следующая страница. */
 export function reviewNextCursor<T extends { id: string; observedAt: Date }>(
   rows: T[],
   limit: number,

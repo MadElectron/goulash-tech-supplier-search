@@ -66,10 +66,12 @@ const loading = ref(true),
   busy = ref(''),
   error = ref(''),
   message = ref('');
+/** Возвращает строковое поле исходной записи или пустую строку. */
 function value(row: Review, key: string) {
   const field = row.rawData[key];
   return typeof field === 'string' ? field : '';
 }
+/** Проверяет ссылку источника перед отображением в интерфейсе. */
 function link(value: string) {
   try {
     const url = new URL(value);
@@ -80,6 +82,7 @@ function link(value: string) {
     return null;
   }
 }
+/** Загружает первые порции обеих очередей и справочник категорий. */
 async function load() {
   const request = ++generation;
   loading.value = true;
@@ -113,6 +116,7 @@ async function load() {
     if (request === generation) loading.value = false;
   }
 }
+/** Добавляет следующую порцию выбранной очереди, сохраняя уже сделанный выбор. */
 async function loadMore(kind: 'csv' | 'review') {
   const cursor = kind === 'csv' ? csvCursor : reviewCursor;
   const pending = kind === 'csv' ? csvMoreBusy : reviewMoreBusy;
@@ -146,6 +150,7 @@ async function loadMore(kind: 'csv' | 'review') {
     pending.value = false;
   }
 }
+/** Форматирует текущее значение поля поставщика для сравнения с CSV. */
 function existing(row: CsvReview, key: string) {
   const current = row.snapshot?.current;
   if (!current) return 'Поставщик не найден';
@@ -166,6 +171,7 @@ function existing(row: CsvReview, key: string) {
       ? result
       : 'Нет данных';
 }
+/** Форматирует предложенное в CSV значение для сравнения с текущим. */
 function incoming(row: CsvReview, key: string, column: string) {
   if (key === 'product_price')
     return `${value(row, 'product_name')}: ${value(row, 'price_from')} ${value(row, 'price_unit')}`;
@@ -174,6 +180,7 @@ function incoming(row: CsvReview, key: string, column: string) {
   if (key === 'min_order_value') return `${value(row, column)} ${value(row, 'min_order_unit')}`;
   return value(row, column);
 }
+/** Отправляет решение по CSV-конфликту и удаляет обработанную карточку из списка. */
 async function decideCsv(row: CsvReview, decision: 'accept' | 'reject') {
   const fieldsToAccept = csvFields.value[row.id] || [];
   if (decision === 'accept' && (!fieldsToAccept.length || !row.snapshot)) {
@@ -210,6 +217,7 @@ async function decideCsv(row: CsvReview, decision: 'accept' | 'reject') {
     busy.value = '';
   }
 }
+/** Подтверждает категорию или отклоняет запись Russia Expo. */
 async function decide(row: Review, decision: 'approve' | 'reject') {
   if (decision === 'approve' && !selected.value[row.id]) {
     error.value = 'Выберите категорию для подтверждения.';
