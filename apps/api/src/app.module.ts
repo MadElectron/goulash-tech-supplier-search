@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from './prisma/prisma.module';
-import { SuppliersController, CategoriesController, RegionsController } from './suppliers/suppliers.controller';
+import {
+  SuppliersController,
+  CategoriesController,
+  RegionsController,
+} from './suppliers/suppliers.controller';
 import { SuppliersService } from './suppliers/suppliers.service';
 import { ReviewController } from './review/review.controller';
 import { CsvController } from './import/csv.controller';
@@ -11,5 +15,18 @@ import { AuthService } from './auth/auth.service';
 import { AuthGuard } from './auth/auth.guard';
 import { AuthController } from './auth/auth.controller';
 
-@Module({ imports: [PrismaModule], controllers: [SuppliersController, CategoriesController, RegionsController, ReviewController, CsvController, CsvReviewController, RussiaExpoController, AuthController], providers: [SuppliersService, RussiaExpoJobsService, AuthService, AuthGuard] })
+@Module({
+  imports: [PrismaModule],
+  controllers: [
+    SuppliersController,
+    CategoriesController,
+    RegionsController,
+    ReviewController,
+    CsvController,
+    CsvReviewController,
+    RussiaExpoController,
+    AuthController,
+  ],
+  providers: [SuppliersService, RussiaExpoJobsService, AuthService, AuthGuard],
+})
 export class AppModule {}

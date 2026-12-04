@@ -1,0 +1,14 @@
+node_modules/
+**/dist/
+coverage/
+lighthouse-reports/
+apps/api/src/generated/
+apps/api/prisma/migrations/
+apps/api/prisma/*.json
+apps/api/test/fixtures/
+package-lock.json
+*.csv
+*.log
+.env
+**/.env
+**/.env.*

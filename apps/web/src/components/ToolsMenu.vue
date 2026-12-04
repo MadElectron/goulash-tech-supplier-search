@@ -1,8 +1,15 @@
 <script setup lang="ts">
-import { ElDropdown, ElDropdownItem, ElDropdownMenu } from "element-plus";
-import { ArrowDown } from "@element-plus/icons-vue";
+import { ElDropdown, ElDropdownItem, ElDropdownMenu } from 'element-plus';
+import { ArrowDown } from '@element-plus/icons-vue';
 import { authenticated, logout } from '../auth';
-async function exit() { try { await logout(); window.location.assign('/'); } catch { window.alert('Не удалось выйти. Повторите попытку.'); } }
+async function exit() {
+  try {
+    await logout();
+    window.location.assign('/');
+  } catch {
+    window.alert('Не удалось выйти. Повторите попытку.');
+  }
+}
 </script>
 
 <template>

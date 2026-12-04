@@ -2,11 +2,15 @@
   "name": "goulash-supplier-finder",
   "version": "0.1.0",
   "private": true,
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "apps/*"
+  ],
   "overrides": {
     "effect": "^3.22.1"
   },
   "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "dev:api": "npm --workspace @goulash/api run start:dev",
     "dev:web": "npm --workspace @goulash/web run dev",
     "build:web": "npm --workspace @goulash/web run build",
@@ -19,5 +23,8 @@
     "import:russia-expo": "npm --workspace @goulash/api run import:russia-expo --",
     "csv:check": "npm --workspace @goulash/api run csv:check --",
     "csv:import": "npm --workspace @goulash/api run csv:import --"
+  },
+  "devDependencies": {
+    "prettier": "3.10.2"
   }
 }

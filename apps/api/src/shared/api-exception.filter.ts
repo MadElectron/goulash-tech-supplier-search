@@ -9,10 +9,19 @@ export class ApiExceptionFilter implements ExceptionFilter {
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
       const body = exception.getResponse();
-      if (typeof body === 'object' && body !== null && 'error' in body) return response.status(status).json(body);
-      return response.status(status).json({ error: { code: status === 404 ? 'NOT_FOUND' : 'HTTP_ERROR', message: exception.message, details: [] } });
+      if (typeof body === 'object' && body !== null && 'error' in body)
+        return response.status(status).json(body);
+      return response.status(status).json({
+        error: {
+          code: status === 404 ? 'NOT_FOUND' : 'HTTP_ERROR',
+          message: exception.message,
+          details: [],
+        },
+      });
     }
     this.logger.error(exception);
-    return response.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Внутренняя ошибка сервера', details: [] } });
+    return response.status(500).json({
+      error: { code: 'INTERNAL_ERROR', message: 'Внутренняя ошибка сервера', details: [] },
+    });
   }
 }

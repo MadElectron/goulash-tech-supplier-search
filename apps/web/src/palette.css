@@ -1,40 +1,146 @@
-:root { color: #202a2a; background: #f5f8f7; }
-a:focus-visible, button:focus-visible, select:focus-visible { outline-color: #518e8b; }
-.site-header, .supplier-card, .search-panel { border-color: #dfe9e7; }
-.header-note { border-color: #dfe9e7; color: #788888; }
-.header-note-dot, .eyebrow-line { background: #8fafa9; }
-.header-badge { border-color: #dfe9e7; color: #788888; }
-.eyebrow, .section-kicker { color: #586f6d; }
-.hero h1 em { color: #6f9694; }
-.hero p { color: #586f6d; }
-.search-panel { box-shadow: 0 8px 30px #29444408; }
-.search-field label { color: #394c4b; }
-.search-field select { background: #f8fbfa; border-color: #dfe9e7; color: #435554; }
-.primary-button { background: #294444; }
-.primary-button:hover { background: #3b5b59; }
-.primary-button span { color: #b7d8d3; }
-.text-button { color: #788888; }
-.text-button.error-text { color: #aa4c40; }
-.demo-note { color: #586f6d; }
-.demo-note span { color: #8fafa9; }
-.results-heading { border-color: #dfe9e7; }
-.result-count { color: #879a98; }
-.result-count strong, .pagination strong { color: #294444; }
-.supplier-card:hover { border-color: #b5cfca; box-shadow: 0 9px 25px #2944440b; }
-.supplier-type { background: #edf6f4; color: #557e79; }
-.status-dot { background: #8fafa9; }
-.location, .pagination { color: #788888; }
-.offer-list, .card-bottom { border-color: #eaf0ef; }
-.offer-row span, .details-grid { color: #516663; }
-.offer-row strong { color: #294444; }
-.detail-label { color: #91a5a2; }
-.muted, .source { color: #91a5a2; }
-.category-tag { background: #f3f8f7; border-color: #e4efec; color: #617f7b; }
-.contacts a, .source a { color: #477d78; }
-.state-box { border-color: #d2e3df; color: #788888; }
-.state-box strong { color: #294444; }
-.secondary-button, .pagination button { border-color: #d5e5e1; color: #3d605c; }
-.spinner { border-color: #e1eeeb; border-top-color: #6f9694; }
-.site-footer { border-color: #dfe9e7; background: #f0f6f4; }
-.footer-inner { color: #586f6d; }
-.footer-brand { color: #405e5b; }
+:root {
+  color: #202a2a;
+  background: #f5f8f7;
+}
+a:focus-visible,
+button:focus-visible,
+select:focus-visible {
+  outline-color: #518e8b;
+}
+.site-header,
+.supplier-card,
+.search-panel {
+  border-color: #dfe9e7;
+}
+.header-note {
+  border-color: #dfe9e7;
+  color: #788888;
+}
+.header-note-dot,
+.eyebrow-line {
+  background: #8fafa9;
+}
+.header-badge {
+  border-color: #dfe9e7;
+  color: #788888;
+}
+.eyebrow,
+.section-kicker {
+  color: #586f6d;
+}
+.hero h1 em {
+  color: #6f9694;
+}
+.hero p {
+  color: #586f6d;
+}
+.search-panel {
+  box-shadow: 0 8px 30px #29444408;
+}
+.search-field label {
+  color: #394c4b;
+}
+.search-field select {
+  background: #f8fbfa;
+  border-color: #dfe9e7;
+  color: #435554;
+}
+.primary-button {
+  background: #294444;
+}
+.primary-button:hover {
+  background: #3b5b59;
+}
+.primary-button span {
+  color: #b7d8d3;
+}
+.text-button {
+  color: #788888;
+}
+.text-button.error-text {
+  color: #aa4c40;
+}
+.demo-note {
+  color: #586f6d;
+}
+.demo-note span {
+  color: #8fafa9;
+}
+.results-heading {
+  border-color: #dfe9e7;
+}
+.result-count {
+  color: #879a98;
+}
+.result-count strong,
+.pagination strong {
+  color: #294444;
+}
+.supplier-card:hover {
+  border-color: #b5cfca;
+  box-shadow: 0 9px 25px #2944440b;
+}
+.supplier-type {
+  background: #edf6f4;
+  color: #557e79;
+}
+.status-dot {
+  background: #8fafa9;
+}
+.location,
+.pagination {
+  color: #788888;
+}
+.offer-list,
+.card-bottom {
+  border-color: #eaf0ef;
+}
+.offer-row span,
+.details-grid {
+  color: #516663;
+}
+.offer-row strong {
+  color: #294444;
+}
+.detail-label {
+  color: #91a5a2;
+}
+.muted,
+.source {
+  color: #91a5a2;
+}
+.category-tag {
+  background: #f3f8f7;
+  border-color: #e4efec;
+  color: #617f7b;
+}
+.contacts a,
+.source a {
+  color: #477d78;
+}
+.state-box {
+  border-color: #d2e3df;
+  color: #788888;
+}
+.state-box strong {
+  color: #294444;
+}
+.secondary-button,
+.pagination button {
+  border-color: #d5e5e1;
+  color: #3d605c;
+}
+.spinner {
+  border-color: #e1eeeb;
+  border-top-color: #6f9694;
+}
+.site-footer {
+  border-color: #dfe9e7;
+  background: #f0f6f4;
+}
+.footer-inner {
+  color: #586f6d;
+}
+.footer-brand {
+  color: #405e5b;
+}

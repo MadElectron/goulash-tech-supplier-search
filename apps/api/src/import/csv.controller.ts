@@ -1,6 +1,15 @@
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard';
-import { BadRequestException, Controller, Get, Header, Inject, PayloadTooLargeException, Post, Req } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Header,
+  Inject,
+  PayloadTooLargeException,
+  Post,
+  Req,
+} from '@nestjs/common';
 import type { IncomingMessage } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -16,13 +25,24 @@ export class CsvController {
   @Get('template')
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="suppliers-template.csv"')
-  async template() { return readFile(join(process.cwd(), 'prisma/suppliers-template.csv'), 'utf8'); }
-  @Post('preview') async preview(@Req() req: IncomingMessage) { return this.run(req, false); }
-  @Post('import') async import(@Req() req: IncomingMessage) { return this.run(req, true); }
+  async template() {
+    return readFile(join(process.cwd(), 'prisma/suppliers-template.csv'), 'utf8');
+  }
+  @Post('preview') async preview(@Req() req: IncomingMessage) {
+    return this.run(req, false);
+  }
+  @Post('import') async import(@Req() req: IncomingMessage) {
+    return this.run(req, true);
+  }
   private async run(req: IncomingMessage, apply: boolean) {
-    if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/octet-stream') throw new BadRequestException('Ожидается CSV-файл');
-    if (req.headers['content-encoding'] && req.headers['content-encoding'] !== 'identity') throw new BadRequestException('Сжатые файлы не поддерживаются');
-    if (Number(req.headers['content-length'] || 0) > limit) throw new PayloadTooLargeException('Размер файла превышает 5 МиБ');
+    if (
+      req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/octet-stream'
+    )
+      throw new BadRequestException('Ожидается CSV-файл');
+    if (req.headers['content-encoding'] && req.headers['content-encoding'] !== 'identity')
+      throw new BadRequestException('Сжатые файлы не поддерживаются');
+    if (Number(req.headers['content-length'] || 0) > limit)
+      throw new PayloadTooLargeException('Размер файла превышает 5 МиБ');
     let size = 0;
     const chunks: Buffer[] = [];
     for await (const chunk of req) {
@@ -32,10 +52,16 @@ export class CsvController {
       chunks.push(bytes);
     }
     let text: string;
-    try { text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)); }
-    catch { throw new BadRequestException('Файл должен быть в кодировке UTF-8'); }
-    try { parseSupplierCsv(text); }
-    catch (error) { throw new BadRequestException(error instanceof Error ? error.message : 'Некорректный CSV'); }
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks));
+    } catch {
+      throw new BadRequestException('Файл должен быть в кодировке UTF-8');
+    }
+    try {
+      parseSupplierCsv(text);
+    } catch (error) {
+      throw new BadRequestException(error instanceof Error ? error.message : 'Некорректный CSV');
+    }
     return processCsv(this.prisma, text, apply);
   }
 }

@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { protectedFetch } from "../auth";
-import { computed, onMounted, onUnmounted, ref } from "vue";
-import { ElButton, ElInputNumber } from "element-plus";
-import { collectionStarted } from "../collection-tracking";
+import { protectedFetch } from '../auth';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { ElButton, ElInputNumber } from 'element-plus';
+import { collectionStarted } from '../collection-tracking';
 
 type Job = {
   id: string;
-  status: "running" | "completed" | "failed";
-  stage: "fetching" | "importing" | null;
+  status: 'running' | 'completed' | 'failed';
+  stage: 'fetching' | 'importing' | null;
   limit: number;
   report: {
     examined: number;
@@ -19,12 +19,12 @@ type Job = {
   } | null;
   error: string | null;
 };
-const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+const base = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 const job = ref<Job | null>(null),
   limit = ref<number | undefined>(30),
-  error = ref(""),
+  error = ref(''),
   loading = ref(false);
-const running = computed(() => job.value?.status === "running");
+const running = computed(() => job.value?.status === 'running');
 let timer: ReturnType<typeof setTimeout> | undefined;
 let disposed = false;
 let generation = 0;
@@ -33,18 +33,15 @@ async function refresh() {
   try {
     const response = await protectedFetch(`${base}/api/russia-expo/job`);
     if (!response.ok)
-      throw new Error(
-        "Не удалось получить состояние сбора. Проверьте соединение с API.",
-      );
+      throw new Error('Не удалось получить состояние сбора. Проверьте соединение с API.');
     const data = (await response.json()) as { job: Job | null };
     if (disposed || requestGeneration !== generation) return;
     job.value = data.job;
-    error.value = "";
+    error.value = '';
     if (running.value) timer = setTimeout(refresh, 2000);
   } catch (e) {
     if (disposed || requestGeneration !== generation) return;
-    error.value =
-      e instanceof Error ? e.message : "Ошибка соединения с сервером.";
+    error.value = e instanceof Error ? e.message : 'Ошибка соединения с сервером.';
     timer = setTimeout(refresh, 5000);
   }
 }
@@ -61,24 +58,22 @@ async function start() {
   generation++;
   clearTimeout(timer);
   loading.value = true;
-  error.value = "";
+  error.value = '';
   try {
     const response = await protectedFetch(`${base}/api/russia-expo/job`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ limit: limit.value }),
     });
     const data = await response.json().catch(() => null);
-    if (!response.ok)
-      throw new Error(data?.error?.message || "Не удалось запустить сбор.");
+    if (!response.ok) throw new Error(data?.error?.message || 'Не удалось запустить сбор.');
     const started = data.job as Job;
     collectionStarted(started.id);
     job.value = started;
     clearTimeout(timer);
     timer = setTimeout(refresh, 1000);
   } catch (e) {
-    error.value =
-      e instanceof Error ? e.message : "Ошибка соединения с сервером.";
+    error.value = e instanceof Error ? e.message : 'Ошибка соединения с сервером.';
     timer = setTimeout(refresh, 5000);
   } finally {
     loading.value = false;
@@ -96,8 +91,8 @@ onUnmounted(() => {
     <h2 id="source-heading">Сбор из Russia Expo</h2>
     <p>
       Загрузите данные из открытого каталога. Неоднозначные записи попадут в
-      <a href="/review">очередь проверки</a>, а данные существующих записей
-      этого источника могут обновиться.
+      <a href="/review">очередь проверки</a>, а данные существующих записей этого источника могут
+      обновиться.
     </p>
     <div class="controls">
       <label for="source-limit">Максимум записей</label
@@ -114,25 +109,24 @@ onUnmounted(() => {
         :loading="loading || running"
         :disabled="running || !limit"
         @click="start"
-        >{{ running ? "Сбор выполняется" : "Запустить сбор" }}</ElButton
+        >{{ running ? 'Сбор выполняется' : 'Запустить сбор' }}</ElButton
       >
     </div>
     <p class="hint">
-      От 1 до 1000 подходящих записей; каталог источника скачивается целиком.
-      Повторный запуск обновляет ранее загруженные карточки.
+      От 1 до 1000 подходящих записей; каталог источника скачивается целиком. Повторный запуск
+      обновляет ранее загруженные карточки.
     </p>
     <p v-if="running" role="status">
       {{
-        job?.stage === "fetching"
-          ? "Получаем каталог источника…"
-          : "Обрабатываем и сохраняем записи…"
+        job?.stage === 'fetching'
+          ? 'Получаем каталог источника…'
+          : 'Обрабатываем и сохраняем записи…'
       }}
       Можно вернуться на эту страницу позже.
     </p>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-if="job?.status === 'failed'" class="error" role="alert">
-      {{ job.error }} Часть записей могла сохраниться; повторный запуск
-      продолжит обработку.
+      {{ job.error }} Часть записей могла сохраниться; повторный запуск продолжит обработку.
     </p>
     <div v-if="job?.status === 'completed' && job.report" aria-live="polite">
       <h3>Результат сбора</h3>

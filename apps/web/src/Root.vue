@@ -8,6 +8,8 @@ const path = window.location.pathname;
 </script>
 <template>
   <CollectionNotification />
-  <AuthGate v-if="path === '/import' || path === '/review'"><ReviewPage v-if="path === '/review'" /><ImportPage v-else /></AuthGate>
+  <AuthGate v-if="path === '/import' || path === '/review'"
+    ><ReviewPage v-if="path === '/review'" /><ImportPage v-else
+  /></AuthGate>
   <App v-else />
 </template>

@@ -11,10 +11,18 @@ test('локальный пароль читается из env, явный па
     const path = join(dir, '.env');
     await writeFile(path, 'ADMIN_PASSWORD="local-secret"\n');
     const base = new URL('http://localhost:5173');
-    assert.deepEqual(await findPassword(base, '', path), { password: 'local-secret', source: 'local' });
-    assert.deepEqual(await findPassword(base, 'explicit-secret', path), { password: 'explicit-secret', source: 'environment' });
+    assert.deepEqual(await findPassword(base, '', path), {
+      password: 'local-secret',
+      source: 'local',
+    });
+    assert.deepEqual(await findPassword(base, 'explicit-secret', path), {
+      password: 'explicit-secret',
+      source: 'environment',
+    });
     assert.equal(await findPassword(base, '', join(dir, 'missing')), null);
-  } finally { await rm(dir, { recursive: true, force: true }); }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test('локальный пароль автоматически не применяется к публичному адресу', async () => {
@@ -24,8 +32,13 @@ test('локальный пароль автоматически не приме
     await writeFile(path, 'ADMIN_PASSWORD=local-secret\n');
     const base = new URL('https://example.org');
     assert.equal(await findPassword(base, '', path), null);
-    assert.deepEqual(await findPassword(base, 'explicit-secret', path), { password: 'explicit-secret', source: 'environment' });
-  } finally { await rm(dir, { recursive: true, force: true }); }
+    assert.deepEqual(await findPassword(base, 'explicit-secret', path), {
+      password: 'explicit-secret',
+      source: 'environment',
+    });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test('ошибки входа объясняют неверный пароль, блокировку и неправильный адрес', () => {

@@ -1,11 +1,22 @@
 import { BadRequestException } from '@nestjs/common';
 
 type Cursor = { observedAt: Date; id: string };
-export function parseReviewPage(query: Record<string, unknown>): { limit: number; cursor?: Cursor } {
-  const fail = () => { throw new BadRequestException({ error: { code: 'VALIDATION_ERROR', message: 'Некорректные параметры запроса', details: [] } }); };
-  if (Object.keys(query).some(key => !['limit', 'cursor'].includes(key))) return fail();
+export function parseReviewPage(query: Record<string, unknown>): {
+  limit: number;
+  cursor?: Cursor;
+} {
+  const fail = () => {
+    throw new BadRequestException({
+      error: { code: 'VALIDATION_ERROR', message: 'Некорректные параметры запроса', details: [] },
+    });
+  };
+  if (Object.keys(query).some((key) => !['limit', 'cursor'].includes(key))) return fail();
   const value = query.limit;
-  if (value !== undefined && (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) || Number(value) > 50)) return fail();
+  if (
+    value !== undefined &&
+    (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) || Number(value) > 50)
+  )
+    return fail();
   const limit = value === undefined ? 10 : Number(value);
   if (query.cursor === undefined) return { limit };
   const encoded = query.cursor;
@@ -18,13 +29,30 @@ export function parseReviewPage(query: Record<string, unknown>): { limit: number
     const observedAt = new Date(time);
     if (Number.isNaN(observedAt.getTime()) || observedAt.toISOString() !== time) return fail();
     return { limit, cursor: { observedAt, id } };
-  } catch { return fail(); }
+  } catch {
+    return fail();
+  }
 }
 export function reviewWhere(cursor?: Cursor) {
-  return { status: 'PENDING' as const, ...(cursor ? { OR: [{ observedAt: { gt: cursor.observedAt } }, { observedAt: cursor.observedAt, id: { gt: cursor.id } }] } : {}) };
+  return {
+    status: 'PENDING' as const,
+    ...(cursor
+      ? {
+          OR: [
+            { observedAt: { gt: cursor.observedAt } },
+            { observedAt: cursor.observedAt, id: { gt: cursor.id } },
+          ],
+        }
+      : {}),
+  };
 }
-export function reviewNextCursor<T extends { id: string; observedAt: Date }>(rows: T[], limit: number) {
+export function reviewNextCursor<T extends { id: string; observedAt: Date }>(
+  rows: T[],
+  limit: number,
+) {
   if (rows.length <= limit) return null;
   const last = rows[limit - 1];
-  return Buffer.from(JSON.stringify({ time: last.observedAt.toISOString(), id: last.id })).toString('base64url');
+  return Buffer.from(JSON.stringify({ time: last.observedAt.toISOString(), id: last.id })).toString(
+    'base64url',
+  );
 }

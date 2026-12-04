@@ -1,19 +1,22 @@
-import { createHash } from "node:crypto";
-import { Prisma, PrismaClient } from "../generated/prisma/client";
-import { columns, parseSupplierCsv, type SupplierCsvRow } from "./csv-validate";
+import { createHash } from 'node:crypto';
+import { Prisma, PrismaClient } from '../generated/prisma/client';
+import { columns, parseSupplierCsv, type SupplierCsvRow } from './csv-validate';
 
 type Db = Prisma.TransactionClient;
-type Decision = { status: "ready" | "unchanged" | "conflict"; reason?: string; supplierId?: string };
-const identity = (row: SupplierCsvRow) =>
-  JSON.stringify([row.source_name, row.external_id]);
+type Decision = {
+  status: 'ready' | 'unchanged' | 'conflict';
+  reason?: string;
+  supplierId?: string;
+};
+const identity = (row: SupplierCsvRow) => JSON.stringify([row.source_name, row.external_id]);
 export const csvHash = (row: SupplierCsvRow) =>
-  createHash("sha256")
+  createHash('sha256')
     .update(JSON.stringify(columns.map((c) => row[c])))
-    .digest("hex");
+    .digest('hex');
 const regions = (row: SupplierCsvRow) => [
   ...new Set(
     row.delivery_regions
-      .split("|")
+      .split('|')
       .map((x) => x.trim())
       .filter(Boolean),
   ),
@@ -30,63 +33,62 @@ async function inspect(db: Db, row: SupplierCsvRow): Promise<Decision> {
   });
   if (existing)
     return existing.contentHash === csvHash(row)
-      ? { status: "unchanged", reason: "Эта запись уже импортирована" }
+      ? { status: 'unchanged', reason: 'Эта запись уже импортирована' }
       : {
-          status: "conflict",
-          reason: "Запись источника изменилась; требуется ручная проверка",
+          status: 'conflict',
+          reason: 'Запись источника изменилась; требуется ручная проверка',
           supplierId: existing.supplierId,
         };
   if (!(await db.category.findUnique({ where: { slug: row.category_slug } })))
-    return { status: "conflict", reason: "Категория отсутствует в базе" };
+    return { status: 'conflict', reason: 'Категория отсутствует в базе' };
   const regionNames = regions(row);
   if (regionNames.length) {
     const found = await db.region.findMany({
       where: { name: { in: regionNames } },
       select: { name: true },
     });
-    const missing = regionNames.filter(
-      (name) => !found.some((r) => r.name === name),
-    );
+    const missing = regionNames.filter((name) => !found.some((r) => r.name === name));
     if (missing.length)
       return {
-        status: "conflict",
-        reason: `Неизвестные регионы доставки: ${missing.join(", ")}`,
+        status: 'conflict',
+        reason: `Неизвестные регионы доставки: ${missing.join(', ')}`,
       };
   }
   if (row.inn) {
     const supplier = await db.supplier.findUnique({ where: { inn: row.inn } });
-    if (supplier) return {
-      status: "conflict",
-      reason: "Поставщик с таким ИНН уже существует",
-      supplierId: supplier.id,
-    };
+    if (supplier)
+      return {
+        status: 'conflict',
+        reason: 'Поставщик с таким ИНН уже существует',
+        supplierId: supplier.id,
+      };
   }
   if (!row.inn) {
-    const matches = await db.supplier.findMany({ where: { name: { equals: row.supplier_name, mode: "insensitive" } }, take: 2 });
-    if (matches.length) return {
-      status: "conflict",
-      reason: "Возможное совпадение по названию без ИНН",
-      ...(matches.length === 1 ? { supplierId: matches[0].id } : {}),
-    };
+    const matches = await db.supplier.findMany({
+      where: { name: { equals: row.supplier_name, mode: 'insensitive' } },
+      take: 2,
+    });
+    if (matches.length)
+      return {
+        status: 'conflict',
+        reason: 'Возможное совпадение по названию без ИНН',
+        ...(matches.length === 1 ? { supplierId: matches[0].id } : {}),
+      };
   }
-  return { status: "ready" };
+  return { status: 'ready' };
 }
 
-export async function processCsv(
-  prisma: PrismaClient,
-  text: string,
-  commit: boolean,
-) {
+export async function processCsv(prisma: PrismaClient, text: string, commit: boolean) {
   const parsed = parseSupplierCsv(text);
   const results: { row: number; status: string; reason?: string }[] = [];
   for (const row of new Set(parsed.errors.map((e) => e.row)))
     results.push({
       row,
-      status: "invalid",
+      status: 'invalid',
       reason: parsed.errors
         .filter((e) => e.row === row)
         .map((e) => `${e.field}: ${e.message}`)
-        .join("; "),
+        .join('; '),
     });
   const ids = new Map<string, number>(),
     inns = new Map<string, number>(),
@@ -95,21 +97,22 @@ export async function processCsv(
     const id = identity(data);
     ids.set(id, (ids.get(id) ?? 0) + 1);
     if (data.inn) inns.set(data.inn, (inns.get(data.inn) ?? 0) + 1);
-    const name = data.supplier_name.toLocaleLowerCase("ru");
+    const name = data.supplier_name.toLocaleLowerCase('ru');
     names.set(name, (names.get(name) ?? 0) + 1);
   }
   for (const { row, data } of parsed.rows) {
     let reason =
       ids.get(identity(data))! > 1
-        ? "Повторяется идентификатор источника в файле"
-        : data.inn && inns.get(data.inn)! > 1 && !(await prisma.supplier.findUnique({ where: { inn: data.inn } }))
-          ? "ИНН повторяется в файле"
-          : !data.inn &&
-              names.get(data.supplier_name.toLocaleLowerCase("ru"))! > 1
-            ? "Повторяется название без ИНН в файле"
-            : "";
+        ? 'Повторяется идентификатор источника в файле'
+        : data.inn &&
+            inns.get(data.inn)! > 1 &&
+            !(await prisma.supplier.findUnique({ where: { inn: data.inn } }))
+          ? 'ИНН повторяется в файле'
+          : !data.inn && names.get(data.supplier_name.toLocaleLowerCase('ru'))! > 1
+            ? 'Повторяется название без ИНН в файле'
+            : '';
     if (reason) {
-      results.push({ row, status: "conflict", reason });
+      results.push({ row, status: 'conflict', reason });
       continue;
     }
     try {
@@ -120,16 +123,49 @@ export async function processCsv(
       const result = await prisma.$transaction(
         async (tx) => {
           const decision = await inspect(tx, data);
-          if (decision.status !== "ready") {
+          if (decision.status !== 'ready') {
             if (decision.status === 'conflict' && decision.supplierId) {
               const contentHash = csvHash(data);
-              const key = { sourceName: data.source_name, externalId: data.external_id, contentHash };
-              const previous = await tx.csvReview.findUnique({ where: { sourceName_externalId_contentHash: key } });
+              const key = {
+                sourceName: data.source_name,
+                externalId: data.external_id,
+                contentHash,
+              };
+              const previous = await tx.csvReview.findUnique({
+                where: { sourceName_externalId_contentHash: key },
+              });
               if (!previous) {
-                await tx.csvReview.updateMany({ where: { sourceName: data.source_name, externalId: data.external_id, status: 'PENDING' }, data: { status: 'REJECTED', decision: { reason: 'Заменена более новой версией файла' }, decidedAt: new Date() } });
-                await tx.csvReview.create({ data: { ...key, sourceUrl: data.source_url, rawData: data, reason: decision.reason!, supplierId: decision.supplierId } });
+                await tx.csvReview.updateMany({
+                  where: {
+                    sourceName: data.source_name,
+                    externalId: data.external_id,
+                    status: 'PENDING',
+                  },
+                  data: {
+                    status: 'REJECTED',
+                    decision: { reason: 'Заменена более новой версией файла' },
+                    decidedAt: new Date(),
+                  },
+                });
+                await tx.csvReview.create({
+                  data: {
+                    ...key,
+                    sourceUrl: data.source_url,
+                    rawData: data,
+                    reason: decision.reason!,
+                    supplierId: decision.supplierId,
+                  },
+                });
               }
-              return { ...decision, reason: previous?.status === 'REJECTED' ? 'Эта версия уже отклонена при проверке' : previous?.status === 'APPROVED' ? 'Эта версия уже обработана' : `${decision.reason}; сохранено для проверки` };
+              return {
+                ...decision,
+                reason:
+                  previous?.status === 'REJECTED'
+                    ? 'Эта версия уже отклонена при проверке'
+                    : previous?.status === 'APPROVED'
+                      ? 'Эта версия уже обработана'
+                      : `${decision.reason}; сохранено для проверки`,
+              };
             }
             return decision;
           }
@@ -144,7 +180,7 @@ export async function processCsv(
             data: {
               name: data.supplier_name,
               inn: data.inn || null,
-              type: "UNKNOWN",
+              type: 'UNKNOWN',
               city: data.city || null,
               region: data.region || null,
               website: data.website || null,
@@ -164,12 +200,8 @@ export async function processCsv(
               },
               contacts: {
                 create: [
-                  ...(data.phone
-                    ? [{ type: "PHONE" as const, value: data.phone }]
-                    : []),
-                  ...(data.email
-                    ? [{ type: "EMAIL" as const, value: data.email }]
-                    : []),
+                  ...(data.phone ? [{ type: 'PHONE' as const, value: data.phone }] : []),
+                  ...(data.email ? [{ type: 'EMAIL' as const, value: data.email }] : []),
                 ],
               },
               offers: {
@@ -186,7 +218,7 @@ export async function processCsv(
                   sourceUrl: data.source_url,
                   externalId: data.external_id,
                   collectedAt: now,
-                  status: "NEEDS_REVIEW",
+                  status: 'NEEDS_REVIEW',
                 },
               },
             },
@@ -199,7 +231,7 @@ export async function processCsv(
               supplierId: supplier.id,
             },
           });
-          return { status: "created" as const };
+          return { status: 'created' as const };
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
@@ -207,12 +239,12 @@ export async function processCsv(
     } catch (error) {
       reason =
         error instanceof Prisma.PrismaClientKnownRequestError &&
-        ["P2002", "P2034"].includes(error.code)
-          ? "Конфликт при одновременном импорте; повторите проверку"
-          : "Ошибка сохранения строки";
-      results.push({ row, status: "error", reason });
+        ['P2002', 'P2034'].includes(error.code)
+          ? 'Конфликт при одновременном импорте; повторите проверку'
+          : 'Ошибка сохранения строки';
+      results.push({ row, status: 'error', reason });
     }
   }
   results.sort((a, b) => a.row - b.row);
-  return { mode: commit ? "import" : "preview", total: parsed.total, results };
+  return { mode: commit ? 'import' : 'preview', total: parsed.total, results };
 }
