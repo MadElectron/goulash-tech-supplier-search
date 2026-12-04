@@ -419,12 +419,15 @@ onUnmounted(() => {
           ><ElButton
             type="primary"
             :loading="busy === item.id"
-            :disabled="!!busy"
+            :disabled="!!busy || !selected[item.id]"
             @click="decide(item, 'approve')"
             >Подтвердить</ElButton
           ><ElButton :disabled="!!busy" @click="decide(item, 'reject')">Отклонить</ElButton>
         </div>
-        <small>Чтобы отложить решение, оставьте запись в очереди.</small>
+        <small
+          >Для подтверждения выберите категорию. Чтобы отложить решение, оставьте запись в
+          очереди.</small
+        >
       </article>
       <div v-if="reviewCursor" ref="reviewSentinel" class="load-more" aria-live="polite">
         <p v-if="reviewMoreError" class="problem" role="alert">{{ reviewMoreError }}</p>

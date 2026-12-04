@@ -25,12 +25,13 @@ for (const browser of browsers) {
 }
 
 test(
-  'выход виден на главной после входа и обновления; поиск не зависит от проверки сессии',
+  'вход, проверка категорий, выход и доступность публичного поиска',
   { skip: !executablePath && 'Нужен Chrome или CHROME_PATH' },
   async () => {
     let active = false,
       unavailable = false,
       csrfChecked = false;
+    const decisions = [];
     const server = createServer(async (req, res) => {
       const path = new URL(req.url, 'http://localhost').pathname;
       if (path.startsWith('/api/')) {
@@ -59,8 +60,33 @@ test(
           return res.end(JSON.stringify({ authenticated: false }));
         }
         if (path === '/api/russia-expo/job') return res.end(JSON.stringify({ job: null }));
-        if (path === '/api/categories' || path === '/api/regions')
-          return res.end(JSON.stringify({ items: [] }));
+        if (path === '/api/categories')
+          return res.end(
+            JSON.stringify({ items: [{ slug: 'dairy', name: 'Молочная продукция' }] }),
+          );
+        if (path === '/api/regions') return res.end(JSON.stringify({ items: [] }));
+        if (path === '/api/reviews')
+          return res.end(
+            JSON.stringify({
+              items: ['one', 'two'].map((id) => ({
+                id,
+                sourceName: 'Russia Expo',
+                sourceUrl: 'https://example.org',
+                reason: 'Проверить',
+                rawData: { brand: `Поставщик ${id}` },
+              })),
+              nextCursor: null,
+            }),
+          );
+        if (path === '/api/csv-reviews')
+          return res.end(JSON.stringify({ items: [], nextCursor: null }));
+        if (path.startsWith('/api/reviews/') && req.method === 'POST') {
+          let body = '';
+          for await (const chunk of req) body += chunk;
+          decisions.push(JSON.parse(body));
+          await new Promise((resolve) => setTimeout(resolve, 400));
+          return res.end(JSON.stringify({ status: 'ok' }));
+        }
         if (path === '/api/suppliers')
           return res.end(
             JSON.stringify({ items: [], pagination: { page: 1, total: 0, totalPages: 0 } }),
@@ -100,6 +126,40 @@ test(
       await page.waitForFunction(() =>
         document.querySelector('h1')?.textContent?.includes('Импорт поставщиков'),
       );
+      await page.goto(`${base}/review`);
+      await page.waitForSelector('.review-card');
+      assert.equal(
+        await page.$eval('.review-card .el-button--primary', (button) => button.disabled),
+        true,
+      );
+      assert.equal(
+        await page.$eval(
+          '.review-card .el-button:not(.el-button--primary)',
+          (button) => button.disabled,
+        ),
+        false,
+      );
+      await page.click('.review-card .el-button:not(.el-button--primary)');
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll('.review-card .el-button')].every(
+          (button) => button.disabled,
+        ),
+      );
+      await page.waitForFunction(() => document.querySelectorAll('.review-card').length === 1);
+      assert.deepEqual(decisions[0], { decision: 'reject' });
+      assert.equal(
+        await page.$eval('.review-card .el-button--primary', (button) => button.disabled),
+        true,
+      );
+      await page.click('.review-card .el-select');
+      await page.waitForSelector('.el-select-dropdown__item', { visible: true });
+      await page.click('.el-select-dropdown__item');
+      await page.waitForFunction(
+        () => !document.querySelector('.review-card .el-button--primary').disabled,
+      );
+      await page.click('.review-card .el-button--primary');
+      await page.waitForFunction(() => document.querySelectorAll('.review-card').length === 0);
+      assert.deepEqual(decisions[1], { decision: 'approve', category: 'dairy' });
       await page.waitForSelector('.auth-status', { visible: true });
       assert.equal(
         await page.$eval('.tools-trigger', (element) => {
