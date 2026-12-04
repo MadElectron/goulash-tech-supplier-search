@@ -124,6 +124,7 @@ model CsvReview {
   observedAt DateTime @default(now())
   decidedAt DateTime?
   @@unique([sourceName, externalId, contentHash])
+  @@index([status, observedAt, id])
 }
 
 model CsvImportRecord {
@@ -228,6 +229,7 @@ model ImportReview {
   categorySlug String?
   decidedAt DateTime?
   @@unique([sourceName, sourceUrl])
+  @@index([status, observedAt, id])
 }
 
 enum ReviewStatus {

@@ -108,6 +108,35 @@ test('после нескольких неверных паролей вход �
   assert.ok(Number(blocked.headers.get('retry-after')) > 0);
 });
 
+test('очереди загружаются порциями без потерь после удаления карточки', async () => {
+  const prefix = `bulk-${randomUUID()}-`;
+  try {
+    await client.query(`INSERT INTO "${schema}"."ImportReview" (id, "sourceName", "sourceUrl", reason, "rawData", "observedAt") SELECT $1 || lpad(n::text, 3, '0'), 'test-pagination', 'https://example.test/' || n, 'test', '{}'::jsonb, '2024-01-01'::timestamp FROM generate_series(1, 23) n`, [prefix]);
+    await client.query(`INSERT INTO "${schema}"."CsvReview" (id, "sourceName", "externalId", "contentHash", "sourceUrl", reason, "rawData", "observedAt") SELECT $1 || lpad(n::text, 3, '0'), 'test-pagination', n::text, 'hash', 'https://example.test/' || n, 'test', '{}'::jsonb, '2024-01-01'::timestamp FROM generate_series(1, 23) n`, [prefix]);
+    for (const [endpoint, table] of [['reviews', 'ImportReview'], ['csv-reviews', 'CsvReview']]) {
+      let cursor = null, seen = [], count = 0;
+      do {
+        const response = await get(`/${endpoint}?limit=10${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+        assert.equal(response.status, 200);
+        assert.ok(response.body.items.length <= 10);
+        seen.push(...response.body.items.map(item => item.id));
+        cursor = response.body.nextCursor; count++;
+        if (count === 1) {
+          assert.ok(cursor);
+          await client.query(`DELETE FROM "${schema}"."${table}" WHERE id = $1`, [seen[seen.length - 1]]);
+        }
+        assert.ok(count < 20);
+      } while (cursor);
+      assert.equal(seen.filter(id => id.startsWith(prefix)).length, 23);
+      assert.equal(new Set(seen).size, seen.length);
+      for (const query of ['limit=0', 'limit=51', 'cursor=not-valid', 'unknown=1']) assert.equal((await get(`/${endpoint}?${query}`)).status, 400);
+    }
+  } finally {
+    await client.query(`DELETE FROM "${schema}"."ImportReview" WHERE id LIKE $1`, [`${prefix}%`]);
+    await client.query(`DELETE FROM "${schema}"."CsvReview" WHERE id LIKE $1`, [`${prefix}%`]);
+  }
+});
+
 test('CORS разрешает только настроенный адрес интерфейса', async () => {
   const allowed = await fetch(`${base}/categories`, { headers: { Origin: 'https://frontend.example' } });
   assert.equal(allowed.headers.get('access-control-allow-origin'), 'https://frontend.example');

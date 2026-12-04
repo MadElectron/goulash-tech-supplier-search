@@ -1,11 +1,12 @@
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard';
-import { BadRequestException, Body, ConflictException, Controller, Get, Inject, NotFoundException, Param, Post } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, Inject, NotFoundException, Param, Post, Query } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { csvHash } from '../import/csv-import';
 import { columns, type SupplierCsvRow } from '../import/csv-validate';
+import { parseReviewPage, reviewNextCursor, reviewWhere } from './review-pagination';
 
 type Db = Prisma.TransactionClient;
 const allowed = ['website', 'phone', 'email', 'delivery_terms', 'delivery_regions', 'min_order_value', 'product', 'product_price'] as const;
@@ -29,9 +30,11 @@ function validRow(raw: Prisma.JsonValue): SupplierCsvRow {
 @Controller('csv-reviews')
 export class CsvReviewController {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
-  @Get() async list() {
-    const reviews = await this.prisma.csvReview.findMany({ where: { status: 'PENDING' }, orderBy: [{ observedAt: 'asc' }, { id: 'asc' }] });
-    return { items: await Promise.all(reviews.map(async review => ({ ...review, snapshot: review.supplierId ? await supplierSnapshot(this.prisma, review.supplierId) : null }))) };
+  @Get() async list(@Query() query: Record<string, unknown>) {
+    const { limit, cursor } = parseReviewPage(query);
+    const rows = await this.prisma.csvReview.findMany({ where: reviewWhere(cursor), orderBy: [{ observedAt: 'asc' }, { id: 'asc' }], take: limit + 1 });
+    const items = await Promise.all(rows.slice(0, limit).map(async review => ({ ...review, snapshot: review.supplierId ? await supplierSnapshot(this.prisma, review.supplierId) : null })));
+    return { items, nextCursor: reviewNextCursor(rows, limit) };
   }
   @Post(':id/decision') async decide(@Param('id') id: string, @Body() body: unknown) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new BadRequestException('Некорректное решение');

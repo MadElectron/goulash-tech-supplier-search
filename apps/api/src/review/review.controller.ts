@@ -1,15 +1,18 @@
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard';
-import { BadRequestException, Body, ConflictException, Controller, Get, Inject, NotFoundException, Param, Post } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, Inject, NotFoundException, Param, Post, Query } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { importCatalog } from '../import/russia-expo';
+import { parseReviewPage, reviewNextCursor, reviewWhere } from './review-pagination';
 
 @UseGuards(AuthGuard)
 @Controller('reviews')
 export class ReviewController {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
-  @Get() async list() {
-    return { items: await this.prisma.importReview.findMany({ where: { status: 'PENDING' }, orderBy: [{ observedAt: 'asc' }, { id: 'asc' }] }) };
+  @Get() async list(@Query() query: Record<string, unknown>) {
+    const { limit, cursor } = parseReviewPage(query);
+    const rows = await this.prisma.importReview.findMany({ where: reviewWhere(cursor), orderBy: [{ observedAt: 'asc' }, { id: 'asc' }], take: limit + 1 });
+    return { items: rows.slice(0, limit), nextCursor: reviewNextCursor(rows, limit) };
   }
   @Post(':id/decision') async decide(@Param('id') id: string, @Body() body: unknown) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new BadRequestException('Укажите решение');
