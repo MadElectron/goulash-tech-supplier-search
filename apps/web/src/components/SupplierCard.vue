@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { Supplier } from '../types';
-import { contactLink, documents, isDemo, number, safeWeb, typeLabels } from '../supplier-format';
+import {
+  contactLink,
+  documents,
+  isDemo,
+  number,
+  safeWeb,
+  supplierContacts,
+  supplierWebsite,
+  typeLabels,
+} from '../supplier-format';
 
 const props = defineProps<{
   supplier: Supplier;
@@ -13,12 +22,22 @@ const emit = defineEmits<{ toggleCompare: [supplier: Supplier] }>();
 const categories = computed(() =>
   props.supplier.supplierCategories.filter((c) => c.slug !== props.selectedCategory),
 );
-const site = computed(() => safeWeb(props.supplier.website));
-const contacts = computed(() =>
-  props.supplier.contacts.filter(
-    (c) => !(c.type === 'WEBSITE' && site.value && safeWeb(c.value) === site.value),
-  ),
-);
+const site = computed(() => supplierWebsite(props.supplier));
+const contacts = computed(() => supplierContacts(props.supplier));
+const contactNames = { PHONE: 'Телефон', EMAIL: 'Email', WEBSITE: 'Сайт', TELEGRAM: 'Telegram' };
+const contactEntries = computed(() => {
+  const entries = contacts.value.map((contact) => ({ ...contact, href: contactLink(contact) }));
+  if (site.value)
+    entries.push({
+      type: 'WEBSITE',
+      value: 'Открыть сайт ↗',
+      label: null,
+      isPrimary: false,
+      href: site.value,
+    });
+  const priority = { PHONE: 0, EMAIL: 1, WEBSITE: 2, TELEGRAM: 3 };
+  return entries.sort((a, b) => priority[a.type] - priority[b.type]);
+});
 const sourceLink = computed(() =>
   isDemo(props.supplier) ? null : safeWeb(props.supplier.source.url),
 );
@@ -47,6 +66,7 @@ const sourceLink = computed(() =>
         {{ selected ? '✓ В сравнении' : '+ В сравнение' }}
       </button>
     </div>
+    <p v-if="isDemo(supplier)" class="demo-label">Демонстрационные данные</p>
     <div class="offer-list">
       <div v-for="offer in supplier.matchingOffers" :key="offer.id" class="offer-row">
         <span>{{ offer.name }}</span>
@@ -85,24 +105,28 @@ const sourceLink = computed(() =>
         category.name
       }}</span>
     </div>
-    <div class="card-bottom">
-      <div class="contacts">
-        <a v-if="site" :href="site" target="_blank" rel="noopener noreferrer"
-          >Сайт · требует проверки ↗</a
-        >
-        <template v-for="contact in contacts" :key="`${contact.type}-${contact.value}`"
-          ><a
-            v-if="contactLink(contact)"
-            :href="contactLink(contact)!"
-            :target="['WEBSITE', 'TELEGRAM'].includes(contact.type) ? '_blank' : undefined"
-            rel="noopener noreferrer"
-            >{{ contact.label || contact.value }} ↗</a
-          ><span v-else
-            >{{ contact.label ? `${contact.label}: ` : '' }}{{ contact.value }}</span
-          ></template
-        >
-        <span v-if="!site && !contacts.length" class="muted">Контакты не указаны</span>
+    <section class="contact-block" :aria-label="`Контакты: ${supplier.name}`">
+      <div class="contact-heading">
+        <strong>Связаться</strong><span v-if="contactEntries.length">Требуют проверки</span>
       </div>
+      <div class="contacts">
+        <template v-for="contact in contactEntries" :key="`${contact.type}-${contact.value}`">
+          <div class="contact-row">
+            <span>{{ contactNames[contact.type] }}</span><a
+              v-if="contact.href"
+              :href="contact.href"
+              :target="['WEBSITE', 'TELEGRAM'].includes(contact.type) ? '_blank' : undefined"
+              rel="noopener noreferrer"
+              >{{ contact.label ? `${contact.label}: ` : '' }}{{ contact.value }}</a
+            ><span v-else class="contact-value"
+              >{{ contact.label ? `${contact.label}: ` : '' }}{{ contact.value }}</span
+            >
+          </div>
+        </template>
+        <span v-if="!contactEntries.length" class="muted">Контакты не указаны</span>
+      </div>
+    </section>
+    <div class="card-bottom">
       <div class="source">
         <a v-if="sourceLink" :href="sourceLink" target="_blank" rel="noopener noreferrer"
           >{{ supplier.source.name }} ↗</a
@@ -114,6 +138,58 @@ const sourceLink = computed(() =>
 </template>
 
 <style scoped>
+.demo-label {
+  color: #795d32;
+  font-size: 11px;
+  margin: -8px 0 12px;
+}
+.contact-block {
+  border: 1px solid #e0eee4;
+  border-radius: 9px;
+  background: #f7fbf8;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+.contact-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.contact-heading strong {
+  color: #315d4d;
+  font-size: 12px;
+}
+.contact-heading > span {
+  color: #5d7068;
+  font-size: 10px;
+  font-weight: 500;
+}
+.contacts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.contact-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
+}
+.contact-row > span:first-child {
+  color: #5d7068;
+  min-width: 58px;
+}
+.contact-row a,
+.contact-value {
+  color: #315d4d;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
 .title-row {
   display: flex;
   align-items: center;

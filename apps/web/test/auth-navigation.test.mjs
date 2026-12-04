@@ -30,7 +30,8 @@ test(
   async () => {
     let active = false,
       unavailable = false,
-      csrfChecked = false;
+      csrfChecked = false,
+      showSuppliers = false;
     const decisions = [];
     const server = createServer(async (req, res) => {
       const path = new URL(req.url, 'http://localhost').pathname;
@@ -87,10 +88,77 @@ test(
           await new Promise((resolve) => setTimeout(resolve, 400));
           return res.end(JSON.stringify({ status: 'ok' }));
         }
-        if (path === '/api/suppliers')
+        if (path === '/api/suppliers') {
+          const basic = {
+            type: 'UNKNOWN',
+            city: null,
+            region: null,
+            matchingOffers: [],
+            deliveryRegions: [],
+            supplierCategories: [],
+            minOrderValue: null,
+            minOrderUnit: null,
+            deliveryTerms: null,
+            certificates: { status: 'UNVERIFIED', count: 0 },
+          };
+          const items = showSuppliers
+            ? [
+                {
+                  ...basic,
+                  id: 'real',
+                  name: 'Поставщик',
+                  website: 'https://supplier.test',
+                  contacts: [
+                    { type: 'EMAIL', value: 'sales@example.org', label: null, isPrimary: false },
+                    {
+                      type: 'PHONE',
+                      value: '+79990000000',
+                      label: 'Отдел продаж',
+                      isPrimary: true,
+                    },
+                  ],
+                  source: {
+                    name: 'Источник',
+                    url: 'https://supplier.test',
+                    collectedAt: '2026-12-04T00:00:00.000Z',
+                  },
+                },
+                {
+                  ...basic,
+                  id: 'site-only',
+                  name: 'Только сайт',
+                  website: 'https://site.example.org',
+                  contacts: [],
+                  source: {
+                    name: 'Источник сайта',
+                    url: 'https://site.example.org',
+                    collectedAt: '2026-12-04T00:00:00.000Z',
+                  },
+                },
+                {
+                  ...basic,
+                  id: 'demo',
+                  name: 'Демо Поставщик',
+                  website: 'https://example.com',
+                  contacts: [
+                    { type: 'PHONE', value: '+79991234567', label: null, isPrimary: true },
+                    { type: 'EMAIL', value: 'sales@supplier.com', label: null, isPrimary: false },
+                  ],
+                  source: {
+                    name: 'Демонстрационный источник',
+                    url: 'https://example.com/supplier',
+                    collectedAt: '2026-12-04T00:00:00.000Z',
+                  },
+                },
+              ]
+            : [];
           return res.end(
-            JSON.stringify({ items: [], pagination: { page: 1, total: 0, totalPages: 0 } }),
+            JSON.stringify({
+              items,
+              pagination: { page: 1, total: items.length, totalPages: items.length ? 1 : 0 },
+            }),
           );
+        }
         res.statusCode = 404;
         return res.end('{}');
       }
@@ -192,6 +260,49 @@ test(
         }),
         true,
       );
+      showSuppliers = true;
+      await page.click('.search-submit');
+      await page.waitForSelector('.supplier-card');
+      assert.deepEqual(
+        await page.$$eval('.supplier-card:first-child .contact-row > span:first-child', (items) =>
+          items.map((item) => item.textContent.trim()),
+        ),
+        ['Телефон', 'Email', 'Сайт'],
+      );
+      assert.equal(
+        await page.$eval('.supplier-card:first-child a[href^="tel:"]', (link) =>
+          link.getAttribute('href'),
+        ),
+        'tel:+79990000000',
+      );
+      assert.equal(
+        await page.$eval('.supplier-card:first-child a[href^="mailto:"]', (link) =>
+          link.getAttribute('href'),
+        ),
+        'mailto:sales@example.org',
+      );
+      assert.equal(
+        await page.$eval('.supplier-card:nth-child(2) .contact-row a', (link) =>
+          link.getAttribute('href'),
+        ),
+        'https://site.example.org/',
+      );
+      assert.match(
+        await page.$eval('.supplier-card:last-child', (card) => card.textContent),
+        /Демонстрационные данные/,
+      );
+      assert.equal(await page.$('.supplier-card:last-child a[href^="tel:"]'), null);
+      assert.equal(await page.$('.supplier-card:last-child a[href^="mailto:"]'), null);
+      assert.equal(await page.$('.supplier-card:last-child a[href*="example.com"]'), null);
+      await page.click('.supplier-card:first-child .compare-button');
+      await page.click('.supplier-card:last-child .compare-button');
+      await page.click('.compare-bar .el-button--primary');
+      await page.waitForSelector('.compare-dialog', { visible: true });
+      assert.equal(await page.$('.compare-dialog a[href="tel:+79991234567"]'), null);
+      assert.equal(await page.$('.compare-dialog a[href="mailto:sales@supplier.com"]'), null);
+      await page.click('.compare-dialog .el-dialog__headerbtn');
+      await page.waitForSelector('.compare-dialog', { hidden: true });
+      showSuppliers = false;
       assert.equal(
         await page.$eval('.tools-trigger', (element) => {
           const rect = element.getBoundingClientRect();

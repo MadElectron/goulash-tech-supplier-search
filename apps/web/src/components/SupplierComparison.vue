@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { ElButton, ElDialog } from 'element-plus';
 import type { Supplier } from '../types';
-import { contactLink, documents, isDemo, number, safeWeb, typeLabels } from '../supplier-format';
+import {
+  contactLink,
+  documents,
+  isDemo,
+  number,
+  safeWeb,
+  supplierContacts,
+  supplierWebsite,
+  typeLabels,
+} from '../supplier-format';
 defineProps<{ modelValue: boolean; suppliers: Supplier[] }>();
 const emit = defineEmits<{ 'update:modelValue': [value: boolean]; remove: [id: string] }>();
 </script>
@@ -81,26 +90,31 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean]; remove: [id: s
             <th scope="row">Контакты</th>
             <td v-for="s in suppliers" :key="s.id">
               <a
-                v-if="safeWeb(s.website)"
-                :href="safeWeb(s.website)!"
+                v-if="supplierWebsite(s)"
+                :href="supplierWebsite(s)!"
                 target="_blank"
                 rel="noopener noreferrer"
                 >Сайт · требует проверки ↗</a
-              ><template v-for="contact in s.contacts" :key="`${contact.type}-${contact.value}`"
+              ><template
+                v-for="contact in supplierContacts(s)"
+                :key="`${contact.type}-${contact.value}`"
                 ><a
                   v-if="
                     contactLink(contact) &&
-                    !(contact.type === 'WEBSITE' && safeWeb(contact.value) === safeWeb(s.website))
+                    !(contact.type === 'WEBSITE' && safeWeb(contact.value) === supplierWebsite(s))
                   "
                   :href="contactLink(contact)!"
                   :target="['WEBSITE', 'TELEGRAM'].includes(contact.type) ? '_blank' : undefined"
                   rel="noopener noreferrer"
-                  >{{ contact.label || contact.value }} ↗</a
+                  >{{ contact.label ? `${contact.label}: ` : '' }}{{ contact.value }} ↗</a
                 ><span v-else-if="!contactLink(contact)"
                   >{{ contact.label ? `${contact.label}: ` : '' }}{{ contact.value }}</span
                 ></template
-              ><span v-if="!safeWeb(s.website) && !s.contacts.length" class="muted"
+              ><span v-if="!supplierWebsite(s) && !supplierContacts(s).length" class="muted"
                 >Нет данных</span
+              >
+              <span v-if="supplierWebsite(s) || supplierContacts(s).length" class="subtext"
+                >Контакты требуют проверки</span
               >
             </td>
           </tr>
