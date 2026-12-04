@@ -9,6 +9,8 @@
   --el-border-radius-base: 6px;
   --el-font-family: Manrope, Arial, sans-serif;
 }
+.collection-finished-success .el-notification__icon { color: var(--el-color-success); }
+.collection-finished-warning .el-notification__icon { color: var(--el-color-warning); }
 .app-shell { min-height: 100svh; display: flex; flex-direction: column; }
 .app-shell > main { flex: 1 0 auto; }
 .intro { padding-bottom: 0; }

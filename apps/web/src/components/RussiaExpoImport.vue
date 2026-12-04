@@ -2,6 +2,7 @@
 import { protectedFetch } from "../auth";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { ElButton, ElInputNumber, ElNotification } from "element-plus";
+import { CircleCheckFilled } from "@element-plus/icons-vue";
 
 type Job = {
   id: string;
@@ -60,7 +61,8 @@ function updateJob(next: Job | null) {
     ElNotification({
       title: "Сбор данных завершён",
       message: `Добавлено: ${created}, обновлено: ${updated}${skipped ? `, пропущено: ${skipped}` : ""}. Подробности — в отчёте.`,
-      type: skipped || errors.length ? "warning" : "success",
+      icon: CircleCheckFilled,
+      customClass: skipped || errors.length ? "collection-finished-warning" : "collection-finished-success",
       duration: 6000,
     });
   } else if (next.status === "failed") {
