@@ -1,7 +1,19 @@
 <script setup lang="ts">
 import { ElDropdown, ElDropdownItem, ElDropdownMenu } from 'element-plus';
 import { ArrowDown } from '@element-plus/icons-vue';
-import { authenticated, logout } from '../auth';
+import { onMounted } from 'vue';
+import { authenticated, checkSession, logout } from '../auth';
+
+/** Обновляет состояние сессии, не блокируя публичные страницы при недоступности API. */
+async function refreshSession() {
+  try {
+    await checkSession();
+  } catch {
+    // Публичный каталог остаётся доступным; проверку можно повторить при открытии меню.
+  }
+}
+
+onMounted(refreshSession);
 /** Завершает сессию и возвращает пользователя на главную страницу. */
 async function exit() {
   try {
@@ -15,7 +27,11 @@ async function exit() {
 
 <template>
   <nav aria-label="Инструменты">
-    <ElDropdown trigger="click" placement="bottom-end">
+    <ElDropdown
+      trigger="click"
+      placement="bottom-end"
+      @visible-change="(visible: boolean) => visible && refreshSession()"
+    >
       <button class="tools-trigger" type="button">
         Инструменты <ArrowDown aria-hidden="true" />
       </button>

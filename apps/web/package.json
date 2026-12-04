@@ -8,7 +8,8 @@
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "audit": "node scripts/lighthouse.mjs",
-    "test:audit": "node --test test/audit-helpers.test.mjs"
+    "test:audit": "node --test test/audit-helpers.test.mjs",
+    "test:auth": "node --test test/auth-navigation.test.mjs"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",

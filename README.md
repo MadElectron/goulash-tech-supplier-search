@@ -314,7 +314,7 @@ curl 'http://localhost:3000/api/suppliers?category=frozen&regionId=REGION_ID&pag
 
 ### Автоматические проверки
 
-Проверка сценариев Lighthouse: `npm run test:audit --workspace @goulash/web`.
+Проверка сценариев Lighthouse: `npm run test:audit --workspace @goulash/web`. Для браузерной проверки входа и выхода сначала выполните `npm run build:web`, затем `npm run test:auth --workspace @goulash/web`. Нужен установленный Chrome или Chromium; при необходимости задайте путь через `CHROME_PATH`. Тест использует локальный тестовый API и не изменяет базу данных.
 
 Форматирование исходников выполняется командой `npm run format`; проверить стиль без изменения файлов можно командой `npm run format:check`. Сгенерированный код Prisma, миграции, выгрузки, отчёты и lock-файл исключены из форматирования.
 
