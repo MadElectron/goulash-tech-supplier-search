@@ -1,22 +1,10 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, SupplierType, VerificationStatus } from '../src/generated/prisma/client';
+import { categories, regionData } from './reference-data';
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! }, { schema: new URL(process.env.DATABASE_URL!).searchParams.get('schema') ?? 'public' });
 const prisma = new PrismaClient({ adapter });
-
-const categories = [
-  ['Молочная продукция', 'dairy'], ['Мясо и птица', 'meat-poultry'], ['Рыба и морепродукты', 'seafood'],
-  ['Овощи, фрукты и ягоды', 'produce'], ['Крупы, мука и макароны', 'grain-flour'], ['Напитки', 'beverages'],
-  ['Кондитерские изделия', 'confectionery'], ['Замороженная продукция', 'frozen'], ['Пищевые ингредиенты', 'ingredients'],
-  ['Упаковка для пищевой продукции', 'packaging'], ['Специи и соусы', 'spices-sauces'], ['Масложировая продукция', 'oils-fats'],
-] as const;
-
-const regionData = [
-  ['Москва', 'Центральный'], ['Московская область', 'Центральный'], ['Санкт-Петербург', 'Северо-Западный'],
-  ['Ленинградская область', 'Северо-Западный'], ['Краснодарский край', 'Южный'], ['Ростовская область', 'Южный'],
-  ['Республика Татарстан', 'Приволжский'], ['Свердловская область', 'Уральский'], ['Новосибирская область', 'Сибирский'], ['Приморский край', 'Дальневосточный'],
-] as const;
 
 type DemoSupplier = { name: string; city: string; region: string; type: SupplierType; category: string; product: string; price: number; unit: string; min: number; minUnit: string; delivery: string; regions: string[]; certified: boolean };
 

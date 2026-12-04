@@ -11,6 +11,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "prisma db seed",
+    "db:reference": "tsx prisma/init-reference.ts",
     "import:russia-expo": "tsx src/import/russia-expo-cli.ts",
     "csv:check": "tsx src/import/csv-check-cli.ts",
     "csv:import": "tsx src/import/csv-import-cli.ts"
