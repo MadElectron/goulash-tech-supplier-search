@@ -12,7 +12,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let disposed = false, polling = false;
 function showRunning() {
   notice?.close();
-  notice = ElNotification({ title: 'Сбор данных запущен', message: 'Сбор продолжается. Можно перейти на другую страницу приложения.', type: 'info', duration: 0 });
+  notice = ElNotification({ title: 'Сбор данных запущен', message: 'Можно перейти на другую страницу приложения.', type: 'info', duration: 0 });
 }
 async function poll() {
   const id = pendingCollection();
