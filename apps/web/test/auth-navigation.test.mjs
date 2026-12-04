@@ -91,6 +91,7 @@ test(
     try {
       browser = await puppeteer.launch({ executablePath, headless: true });
       const page = await browser.newPage();
+      await page.setViewport({ width: 320, height: 800 });
       const base = `http://127.0.0.1:${server.address().port}`;
       await page.goto(`${base}/import`);
       await page.waitForSelector('#admin-password', { visible: true });
@@ -99,8 +100,28 @@ test(
       await page.waitForFunction(() =>
         document.querySelector('h1')?.textContent?.includes('Импорт поставщиков'),
       );
+      await page.waitForSelector('.auth-status', { visible: true });
+      assert.equal(
+        await page.$eval('.tools-trigger', (element) => {
+          const rect = element.getBoundingClientRect();
+          return rect.left >= 0 && rect.right <= window.innerWidth;
+        }),
+        true,
+      );
       await Promise.all([page.waitForNavigation(), page.click('a.home')]);
       await page.reload({ waitUntil: 'networkidle0' });
+      await page.waitForSelector('.auth-status', { visible: true });
+      assert.equal(
+        await page.$eval('.auth-status', (element) => element.textContent.trim()),
+        'Вы вошли',
+      );
+      assert.equal(
+        await page.$eval('.tools-trigger', (element) => {
+          const rect = element.getBoundingClientRect();
+          return rect.left >= 0 && rect.right <= window.innerWidth;
+        }),
+        true,
+      );
       await page.click('.tools-trigger');
       await page.waitForFunction(() =>
         [...document.querySelectorAll('.el-dropdown-menu__item')].some((item) =>
@@ -121,6 +142,7 @@ test(
             item.textContent?.includes('Выйти'),
           ),
       );
+      assert.equal(await page.$('.auth-status'), null);
       await page.goto(`${base}/import`);
       await page.waitForSelector('#admin-password', { visible: true });
       await page.type('#admin-password', 'test-password');
@@ -145,6 +167,7 @@ test(
       ]);
       assert.equal(active, false);
       assert.equal(csrfChecked, true);
+      assert.equal(await page.$('.auth-status'), null);
       await page.goto(`${base}/import`);
       await page.waitForSelector('#admin-password', { visible: true });
       unavailable = true;

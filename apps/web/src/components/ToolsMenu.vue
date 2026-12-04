@@ -33,7 +33,11 @@ async function exit() {
       @visible-change="(visible: boolean) => visible && refreshSession()"
     >
       <button class="tools-trigger" type="button">
-        Инструменты <ArrowDown aria-hidden="true" />
+        <span class="trigger-copy">
+          <span>Инструменты</span>
+          <span v-if="authenticated" class="auth-status" role="status">Вы вошли</span>
+        </span>
+        <ArrowDown aria-hidden="true" />
       </button>
       <template #dropdown>
         <ElDropdownMenu>
@@ -64,6 +68,28 @@ async function exit() {
 .tools-trigger:hover {
   background: #f3f8f5;
   border-color: #b8d3c3;
+}
+.trigger-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.auth-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #315d4d;
+  font-size: 10px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.auth-status::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4d8a65;
+  content: '';
 }
 .tools-trigger svg {
   width: 12px;

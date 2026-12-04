@@ -312,6 +312,16 @@ onUnmounted(() => controller?.abort());
     display: none;
   }
 }
+@media (max-width: 380px) {
+  .brand {
+    font-size: 20px;
+    letter-spacing: -0.8px;
+  }
+  .brand-symbol {
+    width: 28px;
+    height: 28px;
+  }
+}
 @media (max-width: 760px) {
   .has-comparison {
     padding-bottom: 190px;
