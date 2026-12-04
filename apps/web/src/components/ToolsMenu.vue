@@ -2,7 +2,7 @@
 import { ElDropdown, ElDropdownItem, ElDropdownMenu } from 'element-plus';
 import { ArrowDown, UserFilled } from '@element-plus/icons-vue';
 import { onMounted } from 'vue';
-import { authenticated, checkSession, logout } from '../auth';
+import { authenticated, checkSession, logout, logoutInProgress } from '../auth';
 
 /** Обновляет состояние сессии, не блокируя публичные страницы при недоступности API. */
 async function refreshSession() {
@@ -16,10 +16,13 @@ async function refreshSession() {
 onMounted(refreshSession);
 /** Завершает сессию и возвращает пользователя на главную страницу. */
 async function exit() {
+  if (logoutInProgress.value) return;
+  logoutInProgress.value = true;
   try {
     await logout();
     window.location.assign('/');
   } catch {
+    logoutInProgress.value = false;
     window.alert('Не удалось выйти. Повторите попытку.');
   }
 }

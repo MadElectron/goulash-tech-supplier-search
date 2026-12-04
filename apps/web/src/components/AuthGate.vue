@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { ElButton, ElInput } from 'element-plus';
-import { authenticated, checkSession, login } from '../auth';
+import { authenticated, checkSession, login, logoutInProgress } from '../auth';
 const loading = ref(true),
   busy = ref(false),
   password = ref(''),
@@ -35,7 +35,7 @@ async function submit() {
 onMounted(verify);
 </script>
 <template>
-  <slot v-if="authenticated" />
+  <slot v-if="authenticated || logoutInProgress" />
   <main v-else class="auth-shell">
     <a href="/" class="home">← Goulash.tech</a>
     <section class="card" aria-labelledby="login-heading">

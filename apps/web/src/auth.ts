@@ -2,6 +2,7 @@ import { ref } from 'vue';
 
 const base = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 export const authenticated = ref(false);
+export const logoutInProgress = ref(false);
 let csrfToken = '';
 /** Проверяет текущую сессию и сохраняет CSRF-токен в памяти страницы. */
 export async function checkSession() {

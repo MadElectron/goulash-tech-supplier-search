@@ -387,6 +387,45 @@ test(
       assert.equal(active, false);
       assert.equal(csrfChecked, true);
       assert.equal(await page.$('.auth-status'), null);
+      for (const section of ['/import', '/review']) {
+        await page.goto(`${base}/import`);
+        await page.waitForSelector('#admin-password', { visible: true });
+        await page.type('#admin-password', 'test-password');
+        await page.click('button[type="submit"]');
+        await page.waitForSelector('.auth-status', { visible: true });
+        if (section === '/review') {
+          await page.goto(`${base}/review`);
+          await page.waitForSelector('.auth-status', { visible: true });
+        }
+        await page.evaluate(() => {
+          sessionStorage.removeItem('logout-login-flash');
+          new MutationObserver(() => {
+            if (document.querySelector('.auth-shell'))
+              sessionStorage.setItem('logout-login-flash', 'yes');
+          }).observe(document.body, { subtree: true, childList: true });
+        });
+        await page.click('.tools-trigger');
+        await page.waitForFunction(() =>
+          [...document.querySelectorAll('.el-dropdown-menu__item')].some((item) =>
+            item.textContent?.includes('Выйти'),
+          ),
+        );
+        await Promise.all([
+          page.waitForNavigation(),
+          page.evaluate(() =>
+            [...document.querySelectorAll('.el-dropdown-menu__item')]
+              .find((item) => item.textContent?.includes('Выйти'))
+              .click(),
+          ),
+        ]);
+        assert.equal(
+          await page.evaluate(() => sessionStorage.getItem('logout-login-flash')),
+          null,
+          section,
+        );
+        assert.equal(new URL(page.url()).pathname, '/');
+        assert.equal(active, false);
+      }
       await page.goto(`${base}/import`);
       await page.waitForSelector('#admin-password', { visible: true });
       unavailable = true;
