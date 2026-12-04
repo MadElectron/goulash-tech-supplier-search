@@ -1,35 +1,61 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { ElButton, ElInputNumber } from 'element-plus';
+import { ElButton, ElInputNumber, ElNotification } from 'element-plus';
 
-type Job = { status: 'running' | 'completed' | 'failed'; stage: 'fetching' | 'importing' | null; limit: number; report: { examined: number; created: number; updated: number; skipped: number; review: number; errors: string[] } | null; error: string | null };
+type Job = { id: string; status: 'running' | 'completed' | 'failed'; stage: 'fetching' | 'importing' | null; limit: number; report: { examined: number; created: number; updated: number; skipped: number; review: number; errors: string[] } | null; error: string | null };
 const base = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 const job = ref<Job | null>(null), limit = ref<number | undefined>(30), error = ref(''), loading = ref(false);
 const running = computed(() => job.value?.status === 'running');
 let timer: ReturnType<typeof setTimeout> | undefined;
 let disposed = false;
+let generation = 0;
+const pendingKey = 'russia-expo-pending-job';
+let pendingId: string | null = null;
+try { pendingId = sessionStorage.getItem(pendingKey); } catch { /* Storage may be unavailable. */ }
+function rememberPending(id: string | null) {
+  pendingId = id;
+  try { if (id) sessionStorage.setItem(pendingKey, id); else sessionStorage.removeItem(pendingKey); } catch { /* Keep tracking on this page. */ }
+}
+function updateJob(next: Job | null) {
+  job.value = next;
+  if (!next) { rememberPending(null); return; }
+  if (next.status === 'running') { rememberPending(next.id); return; }
+  if (next.id !== pendingId) return;
+  rememberPending(null);
+  if (next.status === 'completed' && next.report) {
+    const { created, updated, skipped, errors } = next.report;
+    ElNotification({ title: 'Сбор завершён', message: `Добавлено: ${created}, обновлено: ${updated}${skipped ? `, пропущено: ${skipped}` : ''}. Подробности — в отчёте.`, type: skipped || errors.length ? 'warning' : 'success', duration: 6000 });
+  } else if (next.status === 'failed') {
+    ElNotification({ title: 'Не удалось завершить сбор', message: 'Подробности — на странице импорта.', type: 'error', duration: 6000 });
+  }
+}
 async function refresh() {
+  const requestGeneration = generation;
   try {
     const response = await fetch(`${base}/api/russia-expo/job`);
     if (!response.ok) throw new Error('Не удалось получить состояние сбора. Убедитесь, что включён локальный режим API.');
     const data = await response.json() as { job: Job | null };
-    if (disposed) return;
-    job.value = data.job; error.value = '';
+    if (disposed || requestGeneration !== generation) return;
+    updateJob(data.job); error.value = '';
     if (running.value) timer = setTimeout(refresh, 2000);
   } catch (e) {
-    if (disposed) return;
+    if (disposed || requestGeneration !== generation) return;
     error.value = e instanceof Error ? e.message : 'Ошибка соединения с сервером.';
     timer = setTimeout(refresh, 5000);
   }
 }
 async function start() {
   if (loading.value || running.value || !Number.isInteger(limit.value) || !limit.value || limit.value < 1 || limit.value > 1000) return;
+  generation++;
+  clearTimeout(timer);
   loading.value = true; error.value = '';
   try {
     const response = await fetch(`${base}/api/russia-expo/job`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ limit: limit.value }) });
     const data = await response.json().catch(() => null);
     if (!response.ok) throw new Error(data?.error?.message || 'Не удалось запустить сбор.');
-    job.value = data.job as Job;
+    const started = data.job as Job;
+    rememberPending(started.id);
+    updateJob(started);
     clearTimeout(timer);
     timer = setTimeout(refresh, 1000);
   } catch (e) { error.value = e instanceof Error ? e.message : 'Ошибка соединения с сервером.'; timer = setTimeout(refresh, 5000); }
