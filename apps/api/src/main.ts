@@ -5,7 +5,7 @@ import { AppModule } from './app.module';
 import { ApiExceptionFilter } from './shared/api-exception.filter';
 
 async function bootstrap() {
-  if (process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.length < 20) throw new Error('ADMIN_PASSWORD должен содержать не менее 20 символов');
+  if (process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.length < 16) throw new Error('ADMIN_PASSWORD должен содержать не менее 16 символов');
   if (process.env.ADMIN_PASSWORD && !process.env.APP_ORIGIN) throw new Error('Для входа задайте APP_ORIGIN');
   if (process.env.ADMIN_PASSWORD && process.env.APP_ORIGIN) {
     let origin: URL;

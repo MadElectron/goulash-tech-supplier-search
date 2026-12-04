@@ -14,7 +14,7 @@ import { columns, parseSupplierCsv } from '../src/import/csv-validate.ts';
 const schema = `test_${randomUUID().replaceAll('-', '')}`;
 const databaseUrl = new URL(process.env.DATABASE_URL);
 databaseUrl.searchParams.set('schema', schema);
-const env = { ...process.env, DATABASE_URL: databaseUrl.toString(), PORT: '0', ADMIN_PASSWORD: 'test-password-at-least-20-characters', APP_ORIGIN: 'http://localhost:5173', AUTH_COOKIE_SECURE: 'false', CORS_ALLOWED_ORIGINS: 'https://frontend.example' };
+const env = { ...process.env, DATABASE_URL: databaseUrl.toString(), PORT: '0', ADMIN_PASSWORD: '0123456789abcdef', APP_ORIGIN: 'http://localhost:5173', AUTH_COOKIE_SECURE: 'false', CORS_ALLOWED_ORIGINS: 'https://frontend.example' };
 let server, client, base;
 const rawFetch = globalThis.fetch;
 let authCookie, csrfToken;
@@ -63,6 +63,12 @@ after(async () => {
 });
 
 async function get(path) { const response = await fetch(base + path); return { status: response.status, body: await response.json() }; }
+
+test('пароль из 15 символов отклоняется при запуске', () => {
+  const result = spawnSync('node', ['dist/main.js'], { env: { ...env, ADMIN_PASSWORD: '0123456789abcde' }, encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /не менее 16 символов/);
+});
 
 test('служебные API защищены сессией и CSRF, выход закрывает доступ', async () => {
   for (const path of ['/reviews', '/csv-reviews', '/csv/template', '/russia-expo/job']) assert.equal((await rawFetch(base + path)).status, 401);

@@ -17,7 +17,7 @@ export class AuthService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
   private password() {
     const value = process.env.ADMIN_PASSWORD;
-    if (!value || value.length < 20) throw new NotFoundException();
+    if (!value || value.length < 16) throw new NotFoundException();
     return value;
   }
   enabled() { this.password(); }
