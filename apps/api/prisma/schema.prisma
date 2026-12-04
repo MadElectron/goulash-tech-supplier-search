@@ -7,6 +7,14 @@ datasource db {
   provider = "postgresql"
 }
 
+model AdminSession {
+  tokenHash String @id
+  credentialHash String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([expiresAt])
+}
+
 enum SupplierType {
   UNKNOWN
   MANUFACTURER

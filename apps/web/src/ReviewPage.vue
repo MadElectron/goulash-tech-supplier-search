@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { protectedFetch } from './auth';
 import { onMounted, ref } from 'vue';
 import { ElButton, ElOption, ElSelect } from 'element-plus';
 import type { Category } from './types';
@@ -16,8 +17,8 @@ function link(value: string) { try { const url = new URL(value); return ['http:'
 async function load() {
   loading.value = true; error.value = '';
   try {
-    const [reviews, csv, cats] = await Promise.all([fetch(`${base}/api/reviews`), fetch(`${base}/api/csv-reviews`), fetch(`${base}/api/categories`)]);
-    if (!reviews.ok || !csv.ok || !cats.ok) throw new Error('Не удалось загрузить очередь. Проверьте запуск API и включение локальной проверки.');
+    const [reviews, csv, cats] = await Promise.all([protectedFetch(`${base}/api/reviews`), protectedFetch(`${base}/api/csv-reviews`), protectedFetch(`${base}/api/categories`)]);
+    if (!reviews.ok || !csv.ok || !cats.ok) throw new Error('Не удалось загрузить очередь. Проверьте соединение с API.');
     items.value = (await reviews.json()).items; csvItems.value = (await csv.json()).items; csvFields.value = Object.fromEntries(csvItems.value.map(item => [item.id, []])); categories.value = (await cats.json()).items;
   } catch (e) { error.value = e instanceof Error ? e.message : 'Ошибка загрузки'; }
   finally { loading.value = false; }
@@ -41,7 +42,7 @@ async function decideCsv(row: CsvReview, decision: 'accept' | 'reject') {
   if (decision === 'accept' && (!fieldsToAccept.length || !row.snapshot)) { error.value = 'Выберите сведения для сохранения.'; return; }
   busy.value = row.id; error.value = ''; message.value = '';
   try {
-    const response = await fetch(`${base}/api/csv-reviews/${encodeURIComponent(row.id)}/decision`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(decision === 'accept' ? { decision, fields: fieldsToAccept, version: row.snapshot!.version } : { decision }) });
+    const response = await protectedFetch(`${base}/api/csv-reviews/${encodeURIComponent(row.id)}/decision`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(decision === 'accept' ? { decision, fields: fieldsToAccept, version: row.snapshot!.version } : { decision }) });
     if (!response.ok) { const data = await response.json().catch(() => null); throw new Error(data?.error?.message || 'Не удалось сохранить решение.'); }
     csvItems.value = csvItems.value.filter(item => item.id !== row.id);
     message.value = decision === 'accept' ? 'Выбранные сведения сохранены.' : 'Версия CSV отклонена.';
@@ -52,7 +53,7 @@ async function decide(row: Review, decision: 'approve' | 'reject') {
   if (decision === 'approve' && !selected.value[row.id]) { error.value = 'Выберите категорию для подтверждения.'; return; }
   busy.value = row.id; error.value = ''; message.value = '';
   try {
-    const response = await fetch(`${base}/api/reviews/${encodeURIComponent(row.id)}/decision`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(decision === 'approve' ? { decision, category: selected.value[row.id] } : { decision }) });
+    const response = await protectedFetch(`${base}/api/reviews/${encodeURIComponent(row.id)}/decision`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(decision === 'approve' ? { decision, category: selected.value[row.id] } : { decision }) });
     if (!response.ok) { const data = await response.json().catch(() => null); throw new Error(data?.error?.message || 'Не удалось сохранить решение.'); }
     items.value = items.value.filter(item => item.id !== row.id);
     message.value = decision === 'approve' ? 'Карточка добавлена в каталог.' : 'Запись отклонена.';

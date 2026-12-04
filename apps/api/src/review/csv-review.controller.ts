@@ -1,3 +1,5 @@
+import { UseGuards } from '@nestjs/common';
+import { AuthGuard } from '../auth/auth.guard';
 import { BadRequestException, Body, ConflictException, Controller, Get, Inject, NotFoundException, Param, Post } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { Prisma } from '../generated/prisma/client';
@@ -23,17 +25,15 @@ function validRow(raw: Prisma.JsonValue): SupplierCsvRow {
   return raw as SupplierCsvRow;
 }
 
+@UseGuards(AuthGuard)
 @Controller('csv-reviews')
 export class CsvReviewController {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
-  private enabled() { if (process.env.ENABLE_LOCAL_REVIEW !== 'true') throw new NotFoundException(); }
   @Get() async list() {
-    this.enabled();
     const reviews = await this.prisma.csvReview.findMany({ where: { status: 'PENDING' }, orderBy: [{ observedAt: 'asc' }, { id: 'asc' }] });
     return { items: await Promise.all(reviews.map(async review => ({ ...review, snapshot: review.supplierId ? await supplierSnapshot(this.prisma, review.supplierId) : null }))) };
   }
   @Post(':id/decision') async decide(@Param('id') id: string, @Body() body: unknown) {
-    this.enabled();
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new BadRequestException('Некорректное решение');
     const data = body as Record<string, unknown>;
     if (data.decision === 'reject') {

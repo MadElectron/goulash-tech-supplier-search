@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { protectedFetch } from '../auth';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { ElButton, ElInputNumber, ElNotification } from 'element-plus';
 
@@ -32,8 +33,8 @@ function updateJob(next: Job | null) {
 async function refresh() {
   const requestGeneration = generation;
   try {
-    const response = await fetch(`${base}/api/russia-expo/job`);
-    if (!response.ok) throw new Error('Не удалось получить состояние сбора. Убедитесь, что включён локальный режим API.');
+    const response = await protectedFetch(`${base}/api/russia-expo/job`);
+    if (!response.ok) throw new Error('Не удалось получить состояние сбора. Проверьте соединение с API.');
     const data = await response.json() as { job: Job | null };
     if (disposed || requestGeneration !== generation) return;
     updateJob(data.job); error.value = '';
@@ -50,7 +51,7 @@ async function start() {
   clearTimeout(timer);
   loading.value = true; error.value = '';
   try {
-    const response = await fetch(`${base}/api/russia-expo/job`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ limit: limit.value }) });
+    const response = await protectedFetch(`${base}/api/russia-expo/job`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ limit: limit.value }) });
     const data = await response.json().catch(() => null);
     if (!response.ok) throw new Error(data?.error?.message || 'Не удалось запустить сбор.');
     const started = data.job as Job;

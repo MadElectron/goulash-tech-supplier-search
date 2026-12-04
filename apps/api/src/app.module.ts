@@ -7,6 +7,9 @@ import { CsvController } from './import/csv.controller';
 import { CsvReviewController } from './review/csv-review.controller';
 import { RussiaExpoController } from './import/russia-expo.controller';
 import { RussiaExpoJobsService } from './import/russia-expo-jobs';
+import { AuthService } from './auth/auth.service';
+import { AuthGuard } from './auth/auth.guard';
+import { AuthController } from './auth/auth.controller';
 
-@Module({ imports: [PrismaModule], controllers: [SuppliersController, CategoriesController, RegionsController, ReviewController, CsvController, CsvReviewController, RussiaExpoController], providers: [SuppliersService, RussiaExpoJobsService] })
+@Module({ imports: [PrismaModule], controllers: [SuppliersController, CategoriesController, RegionsController, ReviewController, CsvController, CsvReviewController, RussiaExpoController, AuthController], providers: [SuppliersService, RussiaExpoJobsService, AuthService, AuthGuard] })
 export class AppModule {}

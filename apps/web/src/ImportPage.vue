@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { protectedFetch } from './auth';
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { ElButton } from 'element-plus';
 import { Document, UploadFilled, CircleCheck, Close } from '@element-plus/icons-vue';
@@ -54,7 +55,7 @@ async function send(apply: boolean) {
   busy.value = true; error.value = '';
   if (!apply) report.value = null;
   try {
-    const response = await fetch(`${base}/api/csv/${apply ? 'import' : 'preview'}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: contents.value.slice().buffer });
+    const response = await protectedFetch(`${base}/api/csv/${apply ? 'import' : 'preview'}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: contents.value.slice().buffer });
     const data = await response.json().catch(() => null);
     if (!response.ok) throw new Error(data?.error?.message || 'Не удалось обработать файл.');
     report.value = data as Report;

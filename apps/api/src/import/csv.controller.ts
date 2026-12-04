@@ -1,4 +1,6 @@
-import { BadRequestException, Controller, Get, Header, Inject, NotFoundException, PayloadTooLargeException, Post, Req } from '@nestjs/common';
+import { UseGuards } from '@nestjs/common';
+import { AuthGuard } from '../auth/auth.guard';
+import { BadRequestException, Controller, Get, Header, Inject, PayloadTooLargeException, Post, Req } from '@nestjs/common';
 import type { IncomingMessage } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -7,18 +9,17 @@ import { parseSupplierCsv } from './csv-validate';
 import { processCsv } from './csv-import';
 
 const limit = 5 * 1024 * 1024;
+@UseGuards(AuthGuard)
 @Controller('csv')
 export class CsvController {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
-  private enabled() { if (process.env.ENABLE_LOCAL_REVIEW !== 'true') throw new NotFoundException(); }
   @Get('template')
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="suppliers-template.csv"')
-  async template() { this.enabled(); return readFile(join(process.cwd(), 'prisma/suppliers-template.csv'), 'utf8'); }
+  async template() { return readFile(join(process.cwd(), 'prisma/suppliers-template.csv'), 'utf8'); }
   @Post('preview') async preview(@Req() req: IncomingMessage) { return this.run(req, false); }
   @Post('import') async import(@Req() req: IncomingMessage) { return this.run(req, true); }
   private async run(req: IncomingMessage, apply: boolean) {
-    this.enabled();
     if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/octet-stream') throw new BadRequestException('Ожидается CSV-файл');
     if (req.headers['content-encoding'] && req.headers['content-encoding'] !== 'identity') throw new BadRequestException('Сжатые файлы не поддерживаются');
     if (Number(req.headers['content-length'] || 0) > limit) throw new PayloadTooLargeException('Размер файла превышает 5 МиБ');

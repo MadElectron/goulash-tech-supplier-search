@@ -1,17 +1,17 @@
+import { UseGuards } from '@nestjs/common';
+import { AuthGuard } from '../auth/auth.guard';
 import { BadRequestException, Body, ConflictException, Controller, Get, Inject, NotFoundException, Param, Post } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { importCatalog } from '../import/russia-expo';
 
+@UseGuards(AuthGuard)
 @Controller('reviews')
 export class ReviewController {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
-  private enabled() { if (process.env.ENABLE_LOCAL_REVIEW !== 'true') throw new NotFoundException(); }
   @Get() async list() {
-    this.enabled();
     return { items: await this.prisma.importReview.findMany({ where: { status: 'PENDING' }, orderBy: [{ observedAt: 'asc' }, { id: 'asc' }] }) };
   }
   @Post(':id/decision') async decide(@Param('id') id: string, @Body() body: unknown) {
-    this.enabled();
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new BadRequestException('Укажите решение');
     const data = body as Record<string, unknown>;
     if (!['approve', 'reject'].includes(String(data.decision)) || Object.keys(data).some(key => !['decision', 'category'].includes(key))) throw new BadRequestException('Некорректное решение');

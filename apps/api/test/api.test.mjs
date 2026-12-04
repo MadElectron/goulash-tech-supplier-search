@@ -2,7 +2,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
 import { Client } from 'pg';
 import 'dotenv/config';
@@ -14,8 +14,10 @@ import { columns, parseSupplierCsv } from '../src/import/csv-validate.ts';
 const schema = `test_${randomUUID().replaceAll('-', '')}`;
 const databaseUrl = new URL(process.env.DATABASE_URL);
 databaseUrl.searchParams.set('schema', schema);
-const env = { ...process.env, DATABASE_URL: databaseUrl.toString(), PORT: '0', ENABLE_LOCAL_REVIEW: 'true', CORS_ALLOWED_ORIGINS: 'https://frontend.example' };
+const env = { ...process.env, DATABASE_URL: databaseUrl.toString(), PORT: '0', ADMIN_PASSWORD: 'test-password-at-least-20-characters', APP_ORIGIN: 'http://localhost:5173', AUTH_COOKIE_SECURE: 'false', CORS_ALLOWED_ORIGINS: 'https://frontend.example' };
 let server, client, base;
+const rawFetch = globalThis.fetch;
+let authCookie, csrfToken;
 
 before(async () => {
   const push = spawnSync('npx', ['prisma', 'migrate', 'deploy'], { env, encoding: 'utf8' });
@@ -39,18 +41,66 @@ before(async () => {
   base = `http://127.0.0.1:${port}/api`;
   for (let i = 0; i < 100; i++) {
     if (server.exitCode !== null) throw new Error(`API exited: ${server.exitCode}`);
-    try { if ((await fetch(`${base}/regions`)).ok) return; } catch {}
+    try { if ((await rawFetch(`${base}/regions`)).ok) break; } catch {}
     await delay(100);
   }
-  throw new Error('API did not start');
+  const login = await rawFetch(`${base}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: env.ADMIN_PASSWORD }) });
+  assert.equal(login.status, 200);
+  authCookie = login.headers.get('set-cookie').split(';')[0];
+  const session = await rawFetch(`${base}/auth/session`, { headers: { Cookie: authCookie } });
+  csrfToken = (await session.json()).csrfToken;
+  globalThis.fetch = (url, init = {}) => {
+    if (typeof url !== 'string' || !url.startsWith(base)) return rawFetch(url, init);
+    const headers = new Headers(init.headers); headers.set('Cookie', authCookie); headers.set('X-CSRF-Token', csrfToken);
+    return rawFetch(url, { ...init, headers });
+  };
 });
 
 after(async () => {
+  globalThis.fetch = rawFetch;
   if (server && server.exitCode === null) { server.kill('SIGTERM'); await new Promise(resolve => server.once('exit', resolve)); }
   if (client) { await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`); await client.end(); }
 });
 
 async function get(path) { const response = await fetch(base + path); return { status: response.status, body: await response.json() }; }
+
+test('служебные API защищены сессией и CSRF, выход закрывает доступ', async () => {
+  for (const path of ['/reviews', '/csv-reviews', '/csv/template', '/russia-expo/job']) assert.equal((await rawFetch(base + path)).status, 401);
+  assert.equal((await rawFetch(`${base}/regions`)).status, 200);
+  const badOrigin = await rawFetch(`${base}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://attacker.example' }, body: JSON.stringify({ password: env.ADMIN_PASSWORD }) });
+  assert.equal(badOrigin.status, 403);
+  const badPassword = await rawFetch(`${base}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: 'wrong' }) });
+  assert.equal(badPassword.status, 401);
+  const login = await rawFetch(`${base}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: env.ADMIN_PASSWORD }) });
+  assert.equal(login.status, 200);
+  const cookieHeader = login.headers.get('set-cookie');
+  assert.match(cookieHeader, /HttpOnly/); assert.match(cookieHeader, /SameSite=Strict/);
+  const cookie = cookieHeader.split(';')[0];
+  const session = await rawFetch(`${base}/auth/session`, { headers: { Cookie: cookie } });
+  const csrf = (await session.json()).csrfToken;
+  const noCsrf = await rawFetch(`${base}/auth/logout`, { method: 'POST', headers: { Cookie: cookie } });
+  assert.equal(noCsrf.status, 403);
+  const noCsrfDecision = await rawFetch(`${base}/reviews/example/decision`, { method: 'POST', headers: { Cookie: cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ decision: 'reject' }) });
+  assert.equal(noCsrfDecision.status, 403);
+  const logout = await rawFetch(`${base}/auth/logout`, { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': csrf } });
+  assert.equal(logout.status, 200);
+  assert.equal((await rawFetch(`${base}/auth/session`, { headers: { Cookie: cookie } })).status, 401);
+  const expiring = await rawFetch(`${base}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: env.ADMIN_PASSWORD }) });
+  const expiredCookie = expiring.headers.get('set-cookie').split(';')[0];
+  const tokenHash = createHash('sha256').update(expiredCookie.split('=')[1]).digest('hex');
+  await client.query(`UPDATE "${schema}"."AdminSession" SET "expiresAt" = now() - interval '1 second' WHERE "tokenHash" = $1`, [tokenHash]);
+  assert.equal((await rawFetch(`${base}/auth/session`, { headers: { Cookie: expiredCookie } })).status, 401);
+});
+
+test('после нескольких неверных паролей вход временно ограничен', async () => {
+  for (let i = 0; i < 5; i++) {
+    const response = await rawFetch(`${base}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: 'wrong' }) });
+    assert.equal(response.status, 401);
+  }
+  const blocked = await rawFetch(`${base}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: env.ADMIN_PASSWORD }) });
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get('retry-after')) > 0);
+});
 
 test('CORS разрешает только настроенный адрес интерфейса', async () => {
   const allowed = await fetch(`${base}/categories`, { headers: { Origin: 'https://frontend.example' } });
@@ -309,12 +359,12 @@ test('CSV API: шаблон, предпросмотр без записи, им�
   assert.equal(large.status, 413);
 });
 
-test('CSV API отключён без локального режима', async () => {
+test('служебные API отключены, когда пароль не настроен', async () => {
   const probe = createServer();
   await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
   const port = probe.address().port;
   await new Promise(resolve => probe.close(resolve));
-  const disabled = spawn('node', ['dist/main.js'], { env: { ...env, ENABLE_LOCAL_REVIEW: 'false', CORS_ALLOWED_ORIGINS: '', PORT: String(port) }, stdio: 'ignore' });
+  const disabled = spawn('node', ['dist/main.js'], { env: { ...env, ADMIN_PASSWORD: '', CORS_ALLOWED_ORIGINS: '', PORT: String(port) }, stdio: 'ignore' });
   try {
     let response;
     for (let i = 0; i < 100; i++) {
