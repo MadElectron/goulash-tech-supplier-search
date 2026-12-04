@@ -14,7 +14,8 @@
     "db:reference": "tsx prisma/init-reference.ts",
     "import:russia-expo": "tsx src/import/russia-expo-cli.ts",
     "csv:check": "tsx src/import/csv-check-cli.ts",
-    "csv:import": "tsx src/import/csv-import-cli.ts"
+    "csv:import": "tsx src/import/csv-import-cli.ts",
+    "catalog:coverage": "tsx src/import/catalog-coverage-cli.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

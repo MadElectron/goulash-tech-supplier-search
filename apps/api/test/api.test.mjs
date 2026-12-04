@@ -889,3 +889,29 @@ test('Russia Expo не перезаписывает сайт, вручную п�
     'https://fish.example.org',
   );
 });
+
+test('дополнительная открытая выборка импортируется без повторных записей', async () => {
+  const args = [
+    'tsx',
+    'src/import/csv-import-cli.ts',
+    '--file',
+    'prisma/suppliers-curated-2026-12-04.csv',
+    '--apply',
+  ];
+  const first = spawnSync('npx', args, { env, encoding: 'utf8' });
+  assert.equal(first.status, 0, first.stderr);
+  assert.deepEqual(
+    JSON.parse(first.stdout).results.map((row) => row.status),
+    ['created', 'created', 'created'],
+  );
+  const repeat = spawnSync('npx', args, { env, encoding: 'utf8' });
+  assert.equal(repeat.status, 0, repeat.stderr);
+  assert.deepEqual(
+    JSON.parse(repeat.stdout).results.map((row) => row.status),
+    ['unchanged', 'unchanged', 'unchanged'],
+  );
+  const records = await client.query(
+    `SELECT count(*)::int AS count FROM "${schema}"."CsvImportRecord" WHERE "externalId" IN ('td-zarya-coffee-001', 'flytex-mixes-001', 'greenplat-food-pack-001')`,
+  );
+  assert.equal(records.rows[0].count, 3);
+});

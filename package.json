@@ -22,7 +22,8 @@
     "db:reference": "npm --workspace @goulash/api run db:reference",
     "import:russia-expo": "npm --workspace @goulash/api run import:russia-expo --",
     "csv:check": "npm --workspace @goulash/api run csv:check --",
-    "csv:import": "npm --workspace @goulash/api run csv:import --"
+    "csv:import": "npm --workspace @goulash/api run csv:import --",
+    "catalog:coverage": "npm --workspace @goulash/api run catalog:coverage"
   },
   "devDependencies": {
     "prettier": "3.10.2"
