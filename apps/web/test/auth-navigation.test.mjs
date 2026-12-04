@@ -33,6 +33,7 @@ test(
       csrfChecked = false,
       showSuppliers = false;
     const decisions = [];
+    const supplierQueries = [];
     const server = createServer(async (req, res) => {
       const path = new URL(req.url, 'http://localhost').pathname;
       if (path.startsWith('/api/')) {
@@ -88,7 +89,13 @@ test(
           await new Promise((resolve) => setTimeout(resolve, 400));
           return res.end(JSON.stringify({ status: 'ok' }));
         }
+        if (path === '/api/suppliers/export.csv') {
+          supplierQueries.push(new URL(req.url, 'http://localhost').searchParams);
+          res.setHeader('Content-Type', 'text/csv');
+          return res.end('name\nexample');
+        }
         if (path === '/api/suppliers') {
+          supplierQueries.push(new URL(req.url, 'http://localhost').searchParams);
           const basic = {
             type: 'UNKNOWN',
             city: null,
@@ -302,6 +309,30 @@ test(
       assert.equal(await page.$('.compare-dialog a[href="mailto:sales@supplier.com"]'), null);
       await page.click('.compare-dialog .el-dialog__headerbtn');
       await page.waitForSelector('.compare-dialog', { hidden: true });
+      await page.click('.availability summary');
+      for (const checkbox of await page.$$('.availability .el-checkbox')) await checkbox.click();
+      await page.click('.search-submit');
+      await page.waitForFunction(() =>
+        document.querySelector('#results-title')?.textContent.includes('Результаты поиска'),
+      );
+      await page.waitForSelector('.export-actions button');
+      const searchQuery = supplierQueries.at(-1);
+      for (const key of ['hasContacts', 'hasPrice', 'hasDelivery', 'hasDocuments'])
+        assert.equal(searchQuery.get(key), 'true');
+      await Promise.all([
+        page.waitForResponse((response) => response.url().includes('/api/suppliers/export.csv')),
+        page.click('.export-actions button'),
+      ]);
+      const exportQuery = supplierQueries.at(-1);
+      for (const key of ['hasContacts', 'hasPrice', 'hasDelivery', 'hasDocuments'])
+        assert.equal(exportQuery.get(key), 'true');
+      await page.click('.search-reset');
+      assert.equal(await page.$('.results'), null);
+      assert.equal(await page.$eval('.availability', (element) => element.open), false);
+      assert.equal(
+        await page.$$eval('.availability input:checked', (elements) => elements.length),
+        0,
+      );
       showSuppliers = false;
       assert.equal(
         await page.$eval('.tools-trigger', (element) => {

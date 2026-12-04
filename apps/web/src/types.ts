@@ -41,3 +41,15 @@ export interface SearchResult {
   items: Supplier[];
   pagination: { page: number; limit: number; total: number; totalPages: number };
 }
+
+export interface AvailabilityFilters {
+  hasContacts: boolean;
+  hasPrice: boolean;
+  hasDelivery: boolean;
+  hasDocuments: boolean;
+}
+export type SupplierFilters = AvailabilityFilters & {
+  category: string;
+  regionId: string;
+  page: number;
+};

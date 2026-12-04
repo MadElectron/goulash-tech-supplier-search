@@ -376,6 +376,78 @@ test('пустая выдача, неизвестные значения, паг
   }
 });
 
+test('фильтры наличия данных, сочетания, пагинация и CSV', async () => {
+  const table = `"${schema}"`;
+  const ids = ['filter-full', 'filter-other-price', 'filter-demo', 'filter-demo-real'];
+  try {
+    for (const [id, sourceName, sourceUrl] of [
+      [ids[0], 'Реальный источник', 'https://source.test/full'],
+      [ids[1], 'Реальный источник', 'https://source.test/other'],
+      [ids[2], 'Тест проверки CSV', 'https://example.com/supplier'],
+      [ids[3], 'Тест проверки CSV', 'https://example.com/supplier'],
+    ])
+      await client.query(
+        `INSERT INTO ${table}."Supplier" (id, name, type, "sourceName", "sourceUrl", "sourceCollectedAt", "updatedAt") VALUES ($1, $1, 'UNKNOWN', $2, $3, now(), now())`,
+        [id, sourceName, sourceUrl],
+      );
+    await client.query(
+      `UPDATE ${table}."Supplier" SET "deliveryTerms" = 'По договорённости' WHERE id = $1`,
+      [ids[0]],
+    );
+    await client.query(
+      `INSERT INTO ${table}."Contact" (id, "supplierId", type, value) VALUES ('filter-phone', $1, 'PHONE', '+70000000001'), ('filter-fake-phone', $2, 'PHONE', '+79991234567'), ('filter-real-email', $3, 'EMAIL', 'real@source.test')`,
+      [ids[0], ids[2], ids[3]],
+    );
+    await client.query(
+      `INSERT INTO ${table}."Certificate" (id, "supplierId", type) VALUES ('filter-cert', $1, 'Декларация')`,
+      [ids[0]],
+    );
+    await client.query(
+      `INSERT INTO ${table}."ProductOffer" (id, "supplierId", "categoryId", name, "priceFrom") SELECT v.id, v.supplier, c.id, v.id, v.price FROM (VALUES ('filter-offer-1', $1::text, 'frozen', 42::numeric), ('filter-offer-2', $2::text, 'frozen', NULL::numeric), ('filter-offer-3', $2::text, 'dairy', 12::numeric)) AS v(id, supplier, slug, price) JOIN ${table}."Category" c ON c.slug = v.slug`,
+      [ids[0], ids[1]],
+    );
+    const contacts = await get('/suppliers?hasContacts=true&limit=100');
+    const contactIds = contacts.body.items.map((item) => item.id);
+    assert.ok(contactIds.includes(ids[0]));
+    assert.ok(!contactIds.includes(ids[2]));
+    assert.ok(contactIds.includes(ids[3]));
+    const price = await get('/suppliers?category=frozen&hasPrice=true&limit=100');
+    assert.ok(price.body.items.some((item) => item.id === ids[0]));
+    assert.ok(!price.body.items.some((item) => item.id === ids[1]));
+    const combined =
+      'category=frozen&hasContacts=true&hasPrice=true&hasDelivery=true&hasDocuments=true';
+    const result = await get(`/suppliers?${combined}&limit=100`);
+    assert.equal(result.status, 200);
+    assert.ok(result.body.items.some((item) => item.id === ids[0]));
+    const first = await get(`/suppliers?${combined}&limit=1&page=1`);
+    assert.equal(first.body.pagination.total, result.body.pagination.total);
+    const response = await fetch(`${base}/suppliers/export.csv?${combined}`);
+    assert.equal(response.status, 200);
+    const rows = parseSupplierCsv(await response.text()).rows;
+    assert.ok(rows.some((row) => row.data.supplier_name === ids[0]));
+    assert.deepEqual(
+      new Set(rows.map((row) => row.data.supplier_name)),
+      new Set(result.body.items.map((item) => item.name)),
+    );
+    for (const invalid of [
+      'hasContacts=1',
+      'hasPrice=TRUE',
+      'hasDelivery=',
+      'hasDocuments=true&hasDocuments=false',
+    ]) {
+      const bad = await get(`/suppliers?${invalid}`);
+      assert.equal(bad.status, 400, invalid);
+      assert.equal(bad.body.error.code, 'VALIDATION_ERROR');
+    }
+    assert.equal(
+      (await get('/suppliers?hasPrice=false')).body.pagination.total,
+      (await get('/suppliers')).body.pagination.total,
+    );
+  } finally {
+    await client.query(`DELETE FROM ${table}."Supplier" WHERE id = ANY($1::text[])`, [ids]);
+  }
+});
+
 test('импорт реальной выборки, повторный запуск, обновление и ошибочные записи', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'goulash-import-'));
   const path = join(dir, 'catalog.json');

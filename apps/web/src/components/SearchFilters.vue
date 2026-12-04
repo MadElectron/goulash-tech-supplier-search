@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import type { Category, Region } from '../types';
-import { ElButton, ElOption, ElSelect } from 'element-plus';
+import { ref, watch } from 'vue';
+import type { AvailabilityFilters, Category, Region } from '../types';
+import { ElButton, ElCheckbox, ElOption, ElSelect } from 'element-plus';
 import { Search } from '@element-plus/icons-vue';
 
-defineProps<{
+const props = defineProps<{
+  availability: AvailabilityFilters;
+  resetKey: number;
   category: string;
   regionId: string;
   categories: Category[];
@@ -14,12 +17,24 @@ defineProps<{
 }>();
 const emit = defineEmits<{
   'update:category': [string];
+  'update:availability': [AvailabilityFilters];
   'update:regionId': [string];
   search: [];
   reset: [];
   retryCategories: [];
   retryRegions: [];
 }>();
+const details = ref<HTMLDetailsElement | null>(null);
+watch(
+  () => props.resetKey,
+  () => {
+    if (details.value) details.value.open = false;
+  },
+);
+/** Обновляет один из дополнительных фильтров. */
+function updateAvailability(key: keyof AvailabilityFilters, value: string | number | boolean) {
+  emit('update:availability', { ...props.availability, [key]: value === true });
+}
 </script>
 
 <template>
@@ -91,5 +106,59 @@ const emit = defineEmits<{
         >Сбросить</ElButton
       >
     </div>
+    <details ref="details" class="availability">
+      <summary>
+        Дополнительные фильтры
+        <span v-if="Object.values(availability).some(Boolean)">· выбраны</span>
+      </summary>
+      <fieldset class="availability-options" aria-label="Наличие данных">
+        <ElCheckbox
+          :model-value="availability.hasContacts"
+          @update:model-value="updateAvailability('hasContacts', $event)"
+          >Есть телефон или email</ElCheckbox
+        >
+        <ElCheckbox
+          :model-value="availability.hasPrice"
+          @update:model-value="updateAvailability('hasPrice', $event)"
+          >Есть цена</ElCheckbox
+        >
+        <ElCheckbox
+          :model-value="availability.hasDelivery"
+          @update:model-value="updateAvailability('hasDelivery', $event)"
+          >Есть доставка</ElCheckbox
+        >
+        <ElCheckbox
+          :model-value="availability.hasDocuments"
+          @update:model-value="updateAvailability('hasDocuments', $event)"
+          >Есть документы</ElCheckbox
+        >
+      </fieldset>
+    </details>
   </form>
 </template>
+
+<style scoped>
+.availability {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: #46625c;
+}
+.availability summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.availability summary span {
+  color: #16836a;
+}
+.availability-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  border: 0;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.availability-options :deep(.el-checkbox) {
+  margin-right: 0;
+}
+</style>

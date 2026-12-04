@@ -9,13 +9,54 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { SearchQuery } from './search-query';
 import { columns, validateCsv } from '../import/csv-validate';
 
-/** Строит условие поиска активных поставщиков по предложению и региону доставки. */
-function supplierFilter(category?: string, regionId?: string): Prisma.SupplierWhereInput {
-  return {
-    isActive: true,
-    ...(category ? { offers: { some: { category: { slug: category } } } } : {}),
-    ...(regionId ? { regions: { some: { regionId } } } : {}),
+/** Строит общие условия поиска и выгрузки до применения пагинации. */
+function supplierFilter(query: SearchQuery): Prisma.SupplierWhereInput {
+  const { category, regionId, hasContacts, hasPrice, hasDelivery, hasDocuments } = query;
+  const demo: Prisma.SupplierWhereInput = {
+    OR: [
+      { sourceName: 'Демонстрационный набор MVP' },
+      {
+        sourceName: { in: ['Демонстрационный источник', 'Тест проверки CSV'] },
+        sourceUrl: 'https://example.com/supplier',
+      },
+    ],
   };
+  const conditions: Prisma.SupplierWhereInput[] = [];
+  if (category || hasPrice)
+    conditions.push({
+      offers: {
+        some: {
+          ...(category ? { category: { slug: category } } : {}),
+          ...(hasPrice ? { priceFrom: { not: null } } : {}),
+        },
+      },
+    });
+  if (regionId) conditions.push({ regions: { some: { regionId } } });
+  if (hasContacts)
+    conditions.push({
+      OR: [
+        { NOT: demo, contacts: { some: { type: { in: ['PHONE', 'EMAIL'] }, value: { not: '' } } } },
+        {
+          AND: [
+            demo,
+            {
+              contacts: {
+                some: {
+                  OR: [
+                    { type: 'PHONE', value: { notIn: ['', '+79991234567'] } },
+                    { type: 'EMAIL', value: { notIn: ['', 'sales@supplier.com'] } },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      ],
+    });
+  if (hasDelivery)
+    conditions.push({ OR: [{ deliveryTerms: { not: '' } }, { regions: { some: {} } }] });
+  if (hasDocuments) conditions.push({ certificates: { some: {} } });
+  return { isActive: true, AND: conditions };
 }
 /** Экранирует CSV-значение и защищает таблицы от выполнения формул. */
 function csvCell(value: string) {
@@ -46,8 +87,9 @@ export class SuppliersService {
     };
   }
   /** Ищет поставщиков и возвращает подходящие предложения, источники и сведения пагинации. */
-  async search({ category, regionId, page, limit }: SearchQuery) {
-    const where = supplierFilter(category, regionId);
+  async search(query: SearchQuery) {
+    const { category, page, limit } = query;
+    const where = supplierFilter(query);
     const [total, suppliers] = await this.prisma.$transaction([
       this.prisma.supplier.count({ where }),
       this.prisma.supplier.findMany({
@@ -168,10 +210,11 @@ export class SuppliersService {
   }
 
   /** Формирует CSV всех найденных предложений в формате импорта. */
-  async exportCsv({ category, regionId }: SearchQuery) {
+  async exportCsv(query: SearchQuery) {
+    const { category } = query;
     const maxRows = 5000;
     const suppliers = await this.prisma.supplier.findMany({
-      where: supplierFilter(category, regionId),
+      where: supplierFilter(query),
       take: maxRows + 1,
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
       select: {

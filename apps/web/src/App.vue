@@ -8,13 +8,21 @@ import SupplierCard from './components/SupplierCard.vue';
 import ToolsMenu from './components/ToolsMenu.vue';
 import ComparisonBar from './components/ComparisonBar.vue';
 import SupplierComparison from './components/SupplierComparison.vue';
-import type { Category, Region, SearchResult, Supplier } from './types';
+import type { AvailabilityFilters, Category, Region, SearchResult, Supplier } from './types';
 
 const categories = ref<Category[]>([]),
   regions = ref<Region[]>([]);
 const category = ref(''),
   regionId = ref('');
-const applied = ref({ category: '', regionId: '', page: 1 });
+const emptyAvailability = (): AvailabilityFilters => ({
+  hasContacts: false,
+  hasPrice: false,
+  hasDelivery: false,
+  hasDocuments: false,
+});
+const availability = ref(emptyAvailability());
+const resetKey = ref(0);
+const applied = ref({ category: '', regionId: '', page: 1, ...emptyAvailability() });
 const result = ref<SearchResult | null>(null);
 const loading = ref(false),
   categoryError = ref(false),
@@ -82,7 +90,12 @@ async function loadSuppliers() {
 async function search() {
   clearComparison();
   exportError.value = '';
-  applied.value = { category: category.value, regionId: regionId.value, page: 1 };
+  applied.value = {
+    category: category.value,
+    regionId: regionId.value,
+    page: 1,
+    ...availability.value,
+  };
   hasSearched.value = true;
   void loadSuppliers();
   await nextTick();
@@ -99,7 +112,9 @@ function reset() {
   controller = undefined;
   category.value = '';
   regionId.value = '';
-  applied.value = { category: '', regionId: '', page: 1 };
+  availability.value = emptyAvailability();
+  resetKey.value++;
+  applied.value = { category: '', regionId: '', page: 1, ...emptyAvailability() };
   hasSearched.value = false;
   result.value = null;
   loading.value = false;
@@ -170,6 +185,8 @@ onUnmounted(() => controller?.abort());
             <SearchFilters
               v-model:category="category"
               v-model:region-id="regionId"
+              v-model:availability="availability"
+              :reset-key="resetKey"
               :categories="categories"
               :regions="regions"
               :loading="loading"
@@ -197,7 +214,16 @@ onUnmounted(() => controller?.abort());
             <div>
               <span class="section-kicker">КАТАЛОГ ПОСТАВЩИКОВ</span>
               <h2 id="results-title">
-                {{ applied.category || applied.regionId ? 'Результаты поиска' : 'Все поставщики' }}
+                {{
+                  applied.category ||
+                  applied.regionId ||
+                  applied.hasContacts ||
+                  applied.hasPrice ||
+                  applied.hasDelivery ||
+                  applied.hasDocuments
+                    ? 'Результаты поиска'
+                    : 'Все поставщики'
+                }}
               </h2>
             </div>
             <span v-if="result && !loading && !error" class="result-count"
@@ -219,8 +245,7 @@ onUnmounted(() => controller?.abort());
             ><ElButton @click="loadSuppliers">Попробовать снова</ElButton>
           </div>
           <div v-else-if="result && !result.items.length" class="state-box">
-            <strong>Ничего не найдено</strong
-            ><span>Попробуйте изменить категорию или регион доставки.</span
+            <strong>Ничего не найдено</strong><span>Попробуйте изменить параметры поиска.</span
             ><ElButton @click="reset">Сбросить фильтры</ElButton>
           </div>
           <div v-else-if="result" class="supplier-list">
