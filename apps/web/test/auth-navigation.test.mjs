@@ -31,7 +31,8 @@ test(
     let active = false,
       unavailable = false,
       csrfChecked = false,
-      showSuppliers = false;
+      showSuppliers = false,
+      supplierHidden = false;
     const decisions = [];
     const supplierQueries = [];
     const server = createServer(async (req, res) => {
@@ -88,6 +89,30 @@ test(
           decisions.push(JSON.parse(body));
           await new Promise((resolve) => setTimeout(resolve, 400));
           return res.end(JSON.stringify({ status: 'ok' }));
+        }
+        if (path === '/api/supplier-management/hidden') {
+          if (!active) {
+            res.statusCode = 401;
+            return res.end('{}');
+          }
+          return res.end(
+            JSON.stringify({
+              items: supplierHidden
+                ? [{ id: 'real', name: 'Поставщик', city: null, hiddenAt: '2026-12-06T00:00:00Z' }]
+                : [],
+              pagination: { page: 1, totalPages: supplierHidden ? 1 : 0 },
+            }),
+          );
+        }
+        if (path === '/api/supplier-management/real/visibility') {
+          if (!active || req.headers['x-csrf-token'] !== 'csrf-test') {
+            res.statusCode = 403;
+            return res.end('{}');
+          }
+          let body = '';
+          for await (const chunk of req) body += chunk;
+          supplierHidden = JSON.parse(body).hidden;
+          return res.end(JSON.stringify({ id: 'real', hidden: supplierHidden }));
         }
         if (path === '/api/suppliers/export.csv') {
           supplierQueries.push(new URL(req.url, 'http://localhost').searchParams);
@@ -161,8 +186,12 @@ test(
             : [];
           return res.end(
             JSON.stringify({
-              items,
-              pagination: { page: 1, total: items.length, totalPages: items.length ? 1 : 0 },
+              items: items.filter((item) => !supplierHidden || item.id !== 'real'),
+              pagination: {
+                page: 1,
+                total: items.length - (supplierHidden && items.length ? 1 : 0),
+                totalPages: items.length ? 1 : 0,
+              },
             }),
           );
         }
@@ -309,6 +338,27 @@ test(
       assert.equal(await page.$('.compare-dialog a[href="mailto:sales@supplier.com"]'), null);
       await page.click('.compare-dialog .el-dialog__headerbtn');
       await page.waitForSelector('.compare-dialog', { hidden: true });
+      await page.click('.supplier-card:first-child .hide-button');
+      await page.waitForSelector('.el-message-box', { visible: true });
+      await page.click('.el-message-box .el-button--primary');
+      await page.waitForFunction(
+        () =>
+          ![...document.querySelectorAll('.supplier-card h3')].some(
+            (item) => item.textContent === 'Поставщик',
+          ),
+      );
+      assert.equal(supplierHidden, true);
+      await page.goto(`${base}/hidden`);
+      await page.waitForSelector('.hidden-list li');
+      await page.click('.hidden-list button');
+      await page.waitForFunction(() =>
+        document.body.textContent.includes('Скрытых поставщиков пока нет'),
+      );
+      assert.equal(supplierHidden, false);
+      await page.goto(base);
+      await page.waitForSelector('.auth-status', { visible: true });
+      await page.click('.search-submit');
+      await page.waitForSelector('.supplier-card');
       await page.click('.availability summary');
       for (const checkbox of await page.$$('.availability .el-checkbox')) await checkbox.click();
       await page.click('.search-submit');

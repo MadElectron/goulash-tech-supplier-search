@@ -92,6 +92,7 @@ model Supplier {
   verificationStatus VerificationStatus @default(UNVERIFIED)
   workStatus         SupplierStatus     @default(NEW)
   isActive           Boolean            @default(true)
+  hiddenAt           DateTime?
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
   categories         SupplierCategory[]

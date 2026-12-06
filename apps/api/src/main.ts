@@ -47,7 +47,7 @@ async function bootstrap() {
       ) => {
         if (
           (req.method === 'GET' || req.method === 'HEAD') &&
-          ['/', '/import', '/review'].includes(req.path)
+          ['/', '/import', '/review', '/hidden'].includes(req.path)
         ) {
           res.sendFile(resolve(webRoot, 'index.html'));
           return;

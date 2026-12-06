@@ -14,11 +14,13 @@ import { RussiaExpoJobsService } from './import/russia-expo-jobs';
 import { AuthService } from './auth/auth.service';
 import { AuthGuard } from './auth/auth.guard';
 import { AuthController } from './auth/auth.controller';
+import { SupplierManagementController } from './suppliers/supplier-management.controller';
 
 @Module({
   imports: [PrismaModule],
   controllers: [
     SuppliersController,
+    SupplierManagementController,
     CategoriesController,
     RegionsController,
     ReviewController,

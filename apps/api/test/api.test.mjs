@@ -141,7 +141,7 @@ test('совместное размещение интерфейса и API со
       await delay(100);
     }
     assert.equal(ready, true);
-    for (const path of ['/', '/import', '/review']) {
+    for (const path of ['/', '/import', '/review', '/hidden']) {
       const response = await rawFetch(`${origin}${path}`);
       assert.equal(response.status, 200);
       assert.match(await response.text(), /Goulash fixture/);
@@ -496,6 +496,105 @@ test('фильтры наличия данных, сочетания, пагин
   } finally {
     await client.query(`DELETE FROM ${table}."Supplier" WHERE id = ANY($1::text[])`, [ids]);
   }
+});
+
+test('скрытие поставщика защищено, обратимо и учитывается в поиске и CSV', async () => {
+  const initial = await get('/suppliers?category=frozen&limit=100');
+  const supplier = initial.body.items.find((item) => item.name === 'Ягодный Контур');
+  const path = `/supplier-management/${supplier.id}/visibility`;
+  const url = `${base}${path}`;
+  assert.equal((await rawFetch(`${base}/supplier-management/hidden`)).status, 401);
+  assert.equal(
+    (
+      await rawFetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hidden: true }),
+      })
+    ).status,
+    401,
+  );
+  assert.equal(
+    (
+      await rawFetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: authCookie },
+        body: JSON.stringify({ hidden: true }),
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hidden: 'true' }),
+      })
+    ).status,
+    400,
+  );
+  try {
+    assert.equal(
+      (
+        await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ hidden: true }),
+        })
+      ).status,
+      201,
+    );
+    assert.ok(
+      !(await get('/suppliers?category=frozen&limit=100')).body.items.some(
+        (item) => item.id === supplier.id,
+      ),
+    );
+    const hidden = await get('/supplier-management/hidden?limit=1');
+    assert.equal(hidden.body.pagination.total, 1);
+    assert.equal(hidden.body.items[0].id, supplier.id);
+    const csv = await fetch(`${base}/suppliers/export.csv?category=frozen`);
+    if (csv.status === 200)
+      assert.ok(
+        !parseSupplierCsv(await csv.text()).rows.some(
+          (row) => row.data.supplier_name === supplier.name,
+        ),
+      );
+    else assert.equal(csv.status, 422);
+    const saved = await client.query(
+      `SELECT "isActive", "hiddenAt" FROM "${schema}"."Supplier" WHERE id = $1`,
+      [supplier.id],
+    );
+    assert.equal(saved.rows[0].isActive, true);
+    assert.ok(saved.rows[0].hiddenAt);
+  } finally {
+    assert.equal(
+      (
+        await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ hidden: false }),
+        })
+      ).status,
+      201,
+    );
+  }
+  assert.ok(
+    (await get('/suppliers?category=frozen&limit=100')).body.items.some(
+      (item) => item.id === supplier.id,
+    ),
+  );
+  assert.equal((await get('/supplier-management/hidden')).body.pagination.total, 0);
+  assert.equal(
+    (
+      await fetch(`${base}/supplier-management/unknown/visibility`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hidden: false }),
+      })
+    ).status,
+    404,
+  );
 });
 
 test('импорт реальной выборки, повторный запуск, обновление и ошибочные записи', async () => {

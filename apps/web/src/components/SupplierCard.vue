@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { authenticated } from '../auth';
 import type { Supplier } from '../types';
 import {
   contactLink,
@@ -18,7 +19,7 @@ const props = defineProps<{
   selected: boolean;
   comparisonFull: boolean;
 }>();
-const emit = defineEmits<{ toggleCompare: [supplier: Supplier] }>();
+const emit = defineEmits<{ toggleCompare: [supplier: Supplier]; hide: [supplier: Supplier] }>();
 const categories = computed(() =>
   props.supplier.supplierCategories.filter((c) => c.slug !== props.selectedCategory),
 );
@@ -133,11 +134,29 @@ const sourceLink = computed(() =>
         ><span v-else>{{ supplier.source.name }}</span
         ><span> · {{ new Date(supplier.source.collectedAt).toLocaleDateString('ru-RU') }}</span>
       </div>
+      <button
+        v-if="authenticated"
+        type="button"
+        class="hide-button"
+        @click="emit('hide', supplier)"
+      >
+        Скрыть из каталога
+      </button>
     </div>
   </article>
 </template>
 
 <style scoped>
+.hide-button {
+  border: 0;
+  padding: 6px 0;
+  color: #6c7d76;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  text-decoration: underline;
+}
 .demo-label {
   color: #795d32;
   font-size: 11px;

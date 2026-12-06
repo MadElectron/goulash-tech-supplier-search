@@ -56,7 +56,7 @@ function supplierFilter(query: SearchQuery): Prisma.SupplierWhereInput {
   if (hasDelivery)
     conditions.push({ OR: [{ deliveryTerms: { not: '' } }, { regions: { some: {} } }] });
   if (hasDocuments) conditions.push({ certificates: { some: {} } });
-  return { isActive: true, AND: conditions };
+  return { isActive: true, hiddenAt: null, AND: conditions };
 }
 /** Экранирует CSV-значение и защищает таблицы от выполнения формул. */
 function csvCell(value: string) {

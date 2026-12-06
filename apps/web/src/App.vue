@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
-import { ElButton, ElConfigProvider } from 'element-plus';
+import { ElButton, ElConfigProvider, ElMessage, ElMessageBox } from 'element-plus';
+import { protectedFetch } from './auth';
 import ru from 'element-plus/es/locale/lang/ru';
 import { downloadSuppliersCsv, getCategories, getRegions, getSuppliers } from './api';
 import SearchFilters from './components/SearchFilters.vue';
@@ -84,6 +85,42 @@ async function loadSuppliers() {
     }
   } finally {
     if (controller === request) loading.value = false;
+  }
+}
+/** Скрывает выбранного поставщика после подтверждения и обновляет выдачу. */
+async function hideSupplier(supplier: Supplier) {
+  try {
+    await ElMessageBox.confirm(
+      `«${supplier.name}» исчезнет из поиска и выгрузки. Его можно вернуть через меню «Инструменты».`,
+      'Скрыть поставщика?',
+      { confirmButtonText: 'Скрыть', cancelButtonText: 'Отмена', type: 'warning' },
+    );
+  } catch {
+    return;
+  }
+  try {
+    const base = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+    const response = await protectedFetch(
+      `${base}/api/supplier-management/${encodeURIComponent(supplier.id)}/visibility`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hidden: true }),
+      },
+    );
+    if (!response.ok)
+      throw new Error(
+        response.status === 401
+          ? 'Сессия закончилась. Войдите снова.'
+          : 'Не удалось скрыть поставщика.',
+      );
+    removeComparison(supplier.id);
+    if (result.value && result.value.items.length === 1 && applied.value.page > 1)
+      applied.value = { ...applied.value, page: applied.value.page - 1 };
+    await loadSuppliers();
+    ElMessage.success('Поставщик скрыт из каталога');
+  } catch (e) {
+    ElMessage.error(e instanceof Error ? e.message : 'Не удалось скрыть поставщика.');
   }
 }
 /** Применяет фильтры, запускает поиск и прокручивает страницу к результатам. */
@@ -257,6 +294,7 @@ onUnmounted(() => controller?.abort());
               :selected="comparison.some((item) => item.id === supplier.id)"
               :comparison-full="comparison.length >= 3"
               @toggle-compare="toggleComparison"
+              @hide="hideSupplier"
             />
           </div>
           <nav

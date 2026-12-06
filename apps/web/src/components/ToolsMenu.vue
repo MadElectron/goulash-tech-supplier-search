@@ -46,6 +46,9 @@ async function exit() {
         <ElDropdownMenu>
           <ElDropdownItem><a href="/import">Импорт</a></ElDropdownItem>
           <ElDropdownItem><a href="/review">Ручная проверка</a></ElDropdownItem>
+          <ElDropdownItem v-if="authenticated"
+            ><a href="/hidden">Скрытые поставщики</a></ElDropdownItem
+          >
           <ElDropdownItem v-if="authenticated" divided @click="exit">Выйти</ElDropdownItem>
         </ElDropdownMenu>
       </template>

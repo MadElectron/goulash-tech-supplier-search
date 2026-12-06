@@ -6,13 +6,15 @@ import CollectionNotification from './components/CollectionNotification.vue';
 const App = defineAsyncComponent(() => import('./App.vue'));
 const ImportPage = defineAsyncComponent(() => import('./ImportPage.vue'));
 const ReviewPage = defineAsyncComponent(() => import('./ReviewPage.vue'));
+const HiddenPage = defineAsyncComponent(() => import('./HiddenPage.vue'));
 const AuthGate = defineAsyncComponent(() => import('./components/AuthGate.vue'));
 const path = window.location.pathname;
 </script>
 <template>
   <CollectionNotification />
-  <AuthGate v-if="path === '/import' || path === '/review'"
-    ><ReviewPage v-if="path === '/review'" /><ImportPage v-else
+  <AuthGate v-if="path === '/import' || path === '/review' || path === '/hidden'"
+    ><ReviewPage v-if="path === '/review'" /><HiddenPage
+      v-else-if="path === '/hidden'" /><ImportPage v-else
   /></AuthGate>
   <App v-else />
 </template>
