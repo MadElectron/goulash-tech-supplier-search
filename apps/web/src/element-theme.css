@@ -79,6 +79,13 @@
   height: auto;
 }
 @media (max-width: 760px) {
+  /* iOS Safari увеличивает страницу при фокусе на слишком мелком поле ввода. */
+  .el-select__wrapper,
+  .el-select__input,
+  .el-input__inner,
+  .el-textarea__inner {
+    font-size: 16px;
+  }
   .el-notification {
     width: min(330px, calc(100vw - 32px));
   }

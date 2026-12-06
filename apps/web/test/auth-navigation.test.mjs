@@ -550,6 +550,11 @@ test(
       }
       await mobile.goto(base);
       await mobile.waitForSelector('.search-submit');
+      const searchFonts = await mobile.$$eval('.search-field .el-select__input', (elements) =>
+        elements.map((element) => parseFloat(getComputedStyle(element).fontSize)),
+      );
+      assert.equal(searchFonts.length, 2);
+      assert.ok(searchFonts.every((size) => size >= 16));
       await assertMobileWidth('Главная');
       assert.ok(
         (await mobile.$eval('.hero h1', (element) =>
@@ -571,8 +576,28 @@ test(
       ]) {
         await mobile.goto(`${base}${route}`);
         await mobile.waitForSelector(selector);
+        if (route === '/import')
+          assert.ok(
+            (await mobile.$eval('#source-limit', (element) =>
+              parseFloat(getComputedStyle(element).fontSize),
+            )) >= 16,
+          );
+        if (route === '/review')
+          assert.ok(
+            (await mobile.$eval('.review-card .el-select__input', (element) =>
+              parseFloat(getComputedStyle(element).fontSize),
+            )) >= 16,
+          );
         await assertMobileWidth(route);
       }
+      active = false;
+      await mobile.goto(`${base}/import`);
+      await mobile.waitForSelector('#admin-password');
+      assert.ok(
+        (await mobile.$eval('#admin-password', (element) =>
+          parseFloat(getComputedStyle(element).fontSize),
+        )) >= 16,
+      );
       await mobile.close();
       active = false;
       showSuppliers = false;
