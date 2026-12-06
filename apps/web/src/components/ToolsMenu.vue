@@ -13,6 +13,11 @@ async function refreshSession() {
   }
 }
 
+/** Повторно проверяет сессию при открытии меню. */
+function onMenuVisibilityChange(visible: boolean) {
+  if (visible) void refreshSession();
+}
+
 onMounted(refreshSession);
 /** Завершает сессию и возвращает пользователя на главную страницу. */
 async function exit() {
@@ -33,11 +38,7 @@ async function exit() {
     <span v-if="authenticated" class="auth-status" role="status">
       <UserFilled aria-hidden="true" /> Вы вошли
     </span>
-    <ElDropdown
-      trigger="click"
-      placement="bottom-end"
-      @visible-change="(visible: boolean) => visible && refreshSession()"
-    >
+    <ElDropdown trigger="click" placement="bottom-end" @visible-change="onMenuVisibilityChange">
       <button class="tools-trigger" type="button">
         Инструменты <ArrowDown aria-hidden="true" />
       </button>
