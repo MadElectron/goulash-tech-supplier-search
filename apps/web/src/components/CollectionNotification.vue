@@ -5,6 +5,8 @@ import { CircleCheckFilled } from '@element-plus/icons-vue';
 import { authenticated, checkSession, protectedFetch } from '../auth';
 import {
   collectionStartedEvent,
+  collectionAnnounced,
+  markCollectionAnnounced,
   pendingCollection,
   rememberCollection,
 } from '../collection-tracking';
@@ -21,6 +23,9 @@ let disposed = false,
   polling = false;
 /** Показывает постоянное уведомление о работающем сборе. */
 function showRunning() {
+  const id = pendingCollection();
+  if (!id || collectionAnnounced(id)) return;
+  markCollectionAnnounced(id);
   notice?.close();
   notice = ElNotification({
     title: 'Сбор данных запущен',

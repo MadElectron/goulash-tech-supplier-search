@@ -33,6 +33,7 @@ test(
       csrfChecked = false,
       showSuppliers = false,
       supplierHidden = false;
+    let job = null;
     const decisions = [];
     const supplierQueries = [];
     const server = createServer(async (req, res) => {
@@ -62,7 +63,18 @@ test(
           active = false;
           return res.end(JSON.stringify({ authenticated: false }));
         }
-        if (path === '/api/russia-expo/job') return res.end(JSON.stringify({ job: null }));
+        if (path === '/api/russia-expo/job') {
+          if (req.method === 'POST')
+            job = {
+              id: 'job-one',
+              status: 'running',
+              stage: 'fetching',
+              limit: 30,
+              report: null,
+              error: null,
+            };
+          return res.end(JSON.stringify({ job }));
+        }
         if (path === '/api/categories')
           return res.end(
             JSON.stringify({ items: [{ slug: 'dairy', name: 'Молочная продукция' }] }),
@@ -230,6 +242,21 @@ test(
       await page.waitForFunction(() =>
         document.querySelector('h1')?.textContent?.includes('Импорт поставщиков'),
       );
+      await page.click('.panel .el-button--primary');
+      await page.waitForFunction(() => document.body.textContent.includes('Сбор данных запущен'));
+      await page.goto(`${base}/review`);
+      await page.waitForSelector('.review-card');
+      await page.waitForFunction(() => document.querySelector('.auth-status'));
+      assert.equal(
+        await page.evaluate(() => document.body.textContent.includes('Сбор данных запущен')),
+        false,
+      );
+      job = {
+        ...job,
+        status: 'completed',
+        report: { examined: 1, created: 1, updated: 0, skipped: 0, review: 0, errors: [] },
+      };
+      await page.waitForFunction(() => document.body.textContent.includes('Сбор данных завершён'));
       await page.goto(`${base}/review`);
       await page.waitForSelector('.review-card');
       assert.equal(
