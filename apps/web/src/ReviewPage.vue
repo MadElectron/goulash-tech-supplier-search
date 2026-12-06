@@ -315,14 +315,14 @@ onUnmounted(() => {
         <p class="links">
           <a
             v-if="link(item.sourceUrl)"
-            :href="link(item.sourceUrl)!"
+            :href="link(item.sourceUrl) ?? undefined"
             target="_blank"
             rel="noopener noreferrer"
             >{{ item.sourceName }} ↗</a
           ><template v-for="source in item.snapshot?.current.sources || []" :key="source.url"
             ><a
               v-if="source.name !== 'Демонстрационный набор MVP' && link(source.url)"
-              :href="link(source.url)!"
+              :href="link(source.url) ?? undefined"
               target="_blank"
               rel="noopener noreferrer"
               >{{ source.name }} ↗</a
@@ -394,13 +394,13 @@ onUnmounted(() => {
         <p class="links">
           <a
             v-if="link(item.sourceUrl)"
-            :href="link(item.sourceUrl)!"
+            :href="link(item.sourceUrl) ?? undefined"
             target="_blank"
             rel="noopener noreferrer"
             >{{ item.sourceName }} ↗</a
           ><a
             v-if="link(value(item, 'website'))"
-            :href="link(value(item, 'website'))!"
+            :href="link(value(item, 'website')) ?? undefined"
             target="_blank"
             rel="noopener noreferrer"
             >Сайт из источника · не проверен ↗</a

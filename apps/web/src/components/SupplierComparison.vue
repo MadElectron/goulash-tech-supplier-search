@@ -91,7 +91,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean]; remove: [id: s
             <td v-for="s in suppliers" :key="s.id">
               <a
                 v-if="supplierWebsite(s)"
-                :href="supplierWebsite(s)!"
+                :href="supplierWebsite(s) ?? undefined"
                 target="_blank"
                 rel="noopener noreferrer"
                 >Сайт · требует проверки ↗</a
@@ -103,7 +103,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean]; remove: [id: s
                     contactLink(contact) &&
                     !(contact.type === 'WEBSITE' && safeWeb(contact.value) === supplierWebsite(s))
                   "
-                  :href="contactLink(contact)!"
+                  :href="contactLink(contact) ?? undefined"
                   :target="['WEBSITE', 'TELEGRAM'].includes(contact.type) ? '_blank' : undefined"
                   rel="noopener noreferrer"
                   >{{ contact.label ? `${contact.label}: ` : '' }}{{ contact.value }} ↗</a
@@ -123,7 +123,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean]; remove: [id: s
             <td v-for="s in suppliers" :key="s.id">
               <a
                 v-if="!isDemo(s) && safeWeb(s.source.url)"
-                :href="safeWeb(s.source.url)!"
+                :href="safeWeb(s.source.url) ?? undefined"
                 target="_blank"
                 rel="noopener noreferrer"
                 >{{ s.source.name }} ↗</a
