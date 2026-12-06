@@ -1,6 +1,8 @@
 import 'reflect-metadata';
 import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { resolve } from 'node:path';
 import { AppModule } from './app.module';
 import { ApiExceptionFilter } from './shared/api-exception.filter';
 
@@ -33,7 +35,27 @@ async function bootstrap() {
     (process.env.AUTH_COOKIE_SECURE !== 'true' || !process.env.APP_ORIGIN?.startsWith('https://'))
   )
     throw new Error('Публичная авторизация требует HTTPS и AUTH_COOKIE_SECURE=true');
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  if (process.env.SERVE_WEB === 'true') {
+    const webRoot = resolve(process.cwd(), '../web/dist');
+    app.useStaticAssets(webRoot, { index: false });
+    app.use(
+      (
+        req: { method: string; path: string },
+        res: { sendFile: (path: string) => void },
+        next: () => void,
+      ) => {
+        if (
+          (req.method === 'GET' || req.method === 'HEAD') &&
+          ['/', '/import', '/review'].includes(req.path)
+        ) {
+          res.sendFile(resolve(webRoot, 'index.html'));
+          return;
+        }
+        next();
+      },
+    );
+  }
   const origins = (process.env.CORS_ALLOWED_ORIGINS || '')
     .split(',')
     .map((value) => value.trim())

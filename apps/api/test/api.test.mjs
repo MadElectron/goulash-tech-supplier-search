@@ -6,9 +6,9 @@ import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
 import { Client } from 'pg';
 import 'dotenv/config';
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { columns, parseSupplierCsv } from '../src/import/csv-validate.ts';
 
 const schema = `test_${randomUUID().replaceAll('-', '')}`;
@@ -109,6 +109,56 @@ async function get(path) {
   const response = await fetch(base + path);
   return { status: response.status, body: await response.json() };
 }
+
+test('совместное размещение интерфейса и API сохраняет маршруты и защищённые ответы', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'goulash-render-'));
+  const apiDir = join(dir, 'api');
+  const webDir = join(dir, 'web', 'dist');
+  mkdirSync(apiDir, { recursive: true });
+  mkdirSync(join(webDir, 'assets'), { recursive: true });
+  writeFileSync(join(webDir, 'index.html'), '<!doctype html><title>Goulash fixture</title>');
+  writeFileSync(join(webDir, 'assets', 'test.js'), 'fixture');
+  const probe = createServer();
+  await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve));
+  const port = probe.address().port;
+  await new Promise((resolve) => probe.close(resolve));
+  const instance = spawn('node', [resolve('dist/main.js')], {
+    cwd: apiDir,
+    env: { ...env, SERVE_WEB: 'true', PORT: String(port) },
+    stdio: 'ignore',
+  });
+  const origin = `http://127.0.0.1:${port}`;
+  try {
+    let ready = false;
+    for (let i = 0; i < 100; i++) {
+      if (instance.exitCode !== null) throw new Error('Тестовый сервер завершился');
+      try {
+        if ((await rawFetch(`${origin}/api/categories`)).ok) {
+          ready = true;
+          break;
+        }
+      } catch {}
+      await delay(100);
+    }
+    assert.equal(ready, true);
+    for (const path of ['/', '/import', '/review']) {
+      const response = await rawFetch(`${origin}${path}`);
+      assert.equal(response.status, 200);
+      assert.match(await response.text(), /Goulash fixture/);
+    }
+    assert.equal(await (await rawFetch(`${origin}/assets/test.js`)).text(), 'fixture');
+    assert.equal((await rawFetch(`${origin}/assets/missing.js`)).status, 404);
+    assert.equal((await rawFetch(`${origin}/api/not-found`)).status, 404);
+    assert.equal((await rawFetch(`${origin}/api/auth/session`)).status, 401);
+    assert.ok(Array.isArray((await (await rawFetch(`${origin}/api/categories`)).json()).items));
+  } finally {
+    if (instance.exitCode === null) {
+      instance.kill('SIGTERM');
+      await new Promise((resolve) => instance.once('exit', resolve));
+    }
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test('пароль из 15 символов отклоняется при запуске', () => {
   const result = spawnSync('node', ['dist/main.js'], {
