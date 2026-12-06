@@ -326,6 +326,31 @@ test(
       showSuppliers = true;
       await page.click('.search-submit');
       await page.waitForSelector('.supplier-card');
+      for (const width of [390, 320]) {
+        await page.setViewport({ width, height: 844 });
+        const overflow = await page.evaluate(() => ({
+          width: document.documentElement.clientWidth,
+          scroll: document.documentElement.scrollWidth,
+          offenders: [...document.querySelectorAll('body *')]
+            .filter((el) => {
+              const r = el.getBoundingClientRect();
+              return (
+                r.width &&
+                (r.right > innerWidth + 1 || r.left < -1) &&
+                getComputedStyle(el).position !== 'fixed'
+              );
+            })
+            .map((el) => ({
+              tag: el.tagName,
+              className: String(el.className),
+              text: el.textContent?.trim().slice(0, 50),
+              right: Math.round(el.getBoundingClientRect().right),
+            }))
+            .slice(0, 10),
+        }));
+        assert.ok(overflow.scroll <= overflow.width, JSON.stringify(overflow));
+      }
+      await page.setViewport({ width: 320, height: 800 });
       assert.deepEqual(
         await page.$$eval('.supplier-card:first-child .contact-row > span:first-child', (items) =>
           items.map((item) => item.textContent.trim()),
@@ -505,6 +530,52 @@ test(
       }
       await page.goto(`${base}/import`);
       await page.waitForSelector('#admin-password', { visible: true });
+      active = true;
+      showSuppliers = true;
+      const mobile = await browser.newPage();
+      await mobile.setViewport({
+        width: 390,
+        height: 844,
+        isMobile: true,
+        deviceScaleFactor: 3,
+        hasTouch: true,
+      });
+      /** Проверяет, что страница целиком помещается по ширине экрана. */
+      async function assertMobileWidth(label) {
+        const widths = await mobile.evaluate(() => ({
+          viewport: document.documentElement.clientWidth,
+          content: document.documentElement.scrollWidth,
+        }));
+        assert.ok(widths.content <= widths.viewport, `${label}: ${JSON.stringify(widths)}`);
+      }
+      await mobile.goto(base);
+      await mobile.waitForSelector('.search-submit');
+      await assertMobileWidth('Главная');
+      assert.ok(
+        (await mobile.$eval('.hero h1', (element) =>
+          parseFloat(getComputedStyle(element).fontSize),
+        )) <= 36,
+      );
+      await mobile.click('.search-submit');
+      await mobile.waitForSelector('.supplier-card');
+      await assertMobileWidth('Каталог');
+      await mobile.click('.supplier-card:first-child .compare-button');
+      await mobile.click('.supplier-card:last-child .compare-button');
+      await mobile.click('.compare-bar .el-button--primary');
+      await mobile.waitForSelector('.compare-dialog', { visible: true });
+      await assertMobileWidth('Сравнение');
+      for (const [route, selector] of [
+        ['/import', '#source-heading'],
+        ['/review', '.review-card'],
+        ['/hidden', '.hidden-page'],
+      ]) {
+        await mobile.goto(`${base}${route}`);
+        await mobile.waitForSelector(selector);
+        await assertMobileWidth(route);
+      }
+      await mobile.close();
+      active = false;
+      showSuppliers = false;
       unavailable = true;
       await page.goto(base);
       await page.waitForSelector('.search-submit');

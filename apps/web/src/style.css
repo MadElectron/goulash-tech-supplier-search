@@ -189,7 +189,7 @@ select:focus-visible {
 }
 .supplier-list {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 .supplier-card {
@@ -256,6 +256,8 @@ select:focus-visible {
   margin-top: 9px;
 }
 .offer-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: #5d685b;
 }
 .offer-row strong {
@@ -429,7 +431,8 @@ select:focus-visible {
     padding: 55px 0 28px;
   }
   .hero h1 {
-    font-size: 42px;
+    font-size: clamp(30px, 8.7vw, 36px);
+    overflow-wrap: anywhere;
   }
   .hero p {
     font-size: 14px;
@@ -448,7 +451,7 @@ select:focus-visible {
     padding: 48px 0 60px;
   }
   .supplier-list {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .footer-inner {
     flex-wrap: wrap;

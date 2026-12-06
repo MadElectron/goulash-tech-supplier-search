@@ -22,6 +22,7 @@
 }
 .app-shell > main {
   flex: 1 0 auto;
+  min-width: 0;
 }
 .intro {
   padding-bottom: 0;
@@ -78,6 +79,12 @@
   height: auto;
 }
 @media (max-width: 760px) {
+  .el-notification {
+    width: min(330px, calc(100vw - 32px));
+  }
+  .el-message-box {
+    max-width: calc(100vw - 32px);
+  }
   .hero {
     padding-top: clamp(24px, 5vh, 55px);
   }

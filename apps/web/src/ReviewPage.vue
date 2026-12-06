@@ -512,7 +512,7 @@ small {
   flex-wrap: wrap;
 }
 .actions .el-select {
-  width: 280px;
+  width: min(280px, 100%);
 }
 .actions .el-button + .el-button {
   margin-left: 0;
